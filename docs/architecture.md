@@ -298,7 +298,52 @@ sequenceDiagram
   to `MonNavKey`s (`Library`, `AddReading`, `Dictionaries`, `Reader`). A new key must be registered
   in `MonNavConfiguration`, or back-stack restore crashes.
 - The bottom bar is rendered by `MonNavHost` while a tab screen (`Library`, `Dictionaries`) is on
-  top, and on the `Reader` with no tab selected. Strings live in each feature's `composeResources`.
+  top, on the `Reader` with no tab selected, and on `AddReading` with Library selected. It hides
+  while the on-screen keyboard is open (`isKeyboardOpen()` in `:core:designsystem`). Strings live in
+  each feature's `composeResources`.
+
+### Leaving the Import screen
+
+`MonNavHost` coordinates the Import screen with the rest of the app, so the feature stays free of
+navigation. The screen reports whether it holds text (`importHasText`). While it does, a tab tap is
+turned into `AddReadingIntent.Close` (through the `importCloseRequests` flow), which shows the
+discard dialog instead of dropping the text. A successful import removes `AddReading` from the back
+stack before the Reader opens, so back from the Reader goes to Library.
+
+```mermaid
+sequenceDiagram
+  actor User
+  participant Bar as BottomNavBar
+  participant Host as MonNavHost (:shared)
+  participant Screen as AddReadingScreen
+  participant VM as AddReadingViewModel
+  participant Nav as MonAppNavigator
+
+  rect rgb(240,240,240)
+  Note over User,Nav: Tab tap while the screen holds text
+  User->>Bar: tap tab
+  Bar->>Host: onTabSelected
+  Host->>VM: importCloseRequests, Close
+  VM-->>Screen: showDiscardDialog = true
+  alt Discard
+    User->>Screen: confirm
+    Screen->>VM: DiscardConfirmed
+    VM-->>Host: effect Closed
+    Host->>Nav: close(AddReading)
+  else Keep editing
+    Screen->>VM: DiscardDismissed
+  end
+  end
+
+  rect rgb(240,240,240)
+  Note over User,Nav: Successful import
+  User->>Screen: Import
+  Screen->>VM: Import
+  VM-->>Host: effect Imported(readingId)
+  Host->>Nav: close(AddReading)
+  Host->>Nav: navigateTo(Reader(readingId))
+  end
+```
 
 ## 5. Runtime flows
 
@@ -322,6 +367,69 @@ sequenceDiagram
     UC->>R: save reading without tokens (pending)
     UC->>PT: request()
   end
+```
+
+### Importing a text file
+
+The Import screen (`:feature:addreading`) fills its text area from a `.txt` file. Common code only
+sees a `PickedFile` (name, size, and a `readBytes` that moves to a background dispatcher itself).
+The system picker (Android and desktop) and the drop target (desktop only) are `expect`/`actual`
+code in `file/`; the checks and decoding in `TextFileDecoder.kt` are plain Kotlin. A file must end
+in `.txt` and be at most 2 MB. Only UTF-8 is read (a BOM is skipped, CRLF becomes LF); any other
+encoding is reported as unreadable rather than shown as garbage. A file replaces the text, and its
+name fills the title only when the title is blank. The screen is locked while a file is read.
+
+```mermaid
+sequenceDiagram
+  actor User
+  participant Screen as AddReadingScreen
+  participant Picker as TextFilePicker (expect/actual)
+  participant VM as AddReadingViewModel
+  participant Dec as TextFileDecoder (common)
+
+  User->>Screen: Add file (or drop a file, desktop only)
+  Screen->>Picker: open picker
+  Picker-->>Screen: PickedFile(name, size, readBytes)
+  Screen->>VM: FileChosen(file)
+  VM->>Dec: checkBeforeReading(name, size)
+  alt not .txt, or over 2 MB
+    Dec-->>VM: FileNotText / FileTooLarge
+    VM-->>Screen: state.error
+  else may be read
+    VM->>VM: readingFileName = name (screen locked)
+    VM->>Picker: file.readBytes()
+    Picker-->>VM: bytes
+    VM->>Dec: decodeTextFile(name, bytes)
+    alt valid UTF-8, not blank
+      Dec-->>VM: Text(title, text)
+      VM-->>Screen: text replaced, title filled only if blank
+    else
+      Dec-->>VM: Rejected(FileUnreadable / FileEmpty / FileTooLarge)
+      VM-->>Screen: state.error
+    end
+  end
+```
+
+The platform split:
+
+```mermaid
+flowchart LR
+  subgraph common["commonMain (:feature:addreading)"]
+    VM[AddReadingViewModel]
+    Screen[AddReadingScreen]
+    PF["PickedFile<br/>name, size, readBytes"]
+    Dec["TextFileDecoder<br/>checkBeforeReading, decodeTextFile"]
+    Exp["expect: rememberTextFilePicker<br/>supportsFileDrop, textFileDropTarget"]
+  end
+  Android["androidMain<br/>system picker"]
+  Jvm["jvmMain<br/>picker and file drop"]
+
+  Screen --> Exp
+  Exp -. actual .-> Android
+  Exp -. actual .-> Jvm
+  Exp --> PF
+  VM --> PF
+  VM --> Dec
 ```
 
 ### Tokenizing pending readings
