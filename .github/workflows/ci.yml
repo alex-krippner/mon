@@ -5,10 +5,11 @@ on:
     branches: [main]
   pull_request:
 
-# A new push to the same ref cancels the run that is still going.
+# A new push to the same ref cancels the run that is still going, except on main, where every
+# commit keeps its own result.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -25,23 +26,30 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # Caches Gradle distributions, dependencies and the build cache; validates the wrapper jar.
+      # Makes sure the SDK is set up and its licenses are accepted. AGP downloads the missing
+      # platform (compileSdk 37) itself.
+      - uses: android-actions/setup-android@v4
+
+      # Caches Gradle distributions, dependencies and the build cache, and checks the wrapper jar.
       - uses: gradle/actions/setup-gradle@v6
         with:
+          validate-wrappers: true
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-      - name: Check formatting
-        run: ./gradlew --console=plain spotlessCheck
+      # One invocation, so the daemons start once. --continue runs every task that can run, so one
+      # push shows the formatting, test and build failures together.
+      - name: Check, test and build
+        run: >-
+          ./gradlew --console=plain --continue
+          spotlessCheck
+          jvmTest
+          :tools:pack-converter:test
+          :androidApp:assembleDebug
 
-      - name: Run tests
-        run: ./gradlew --console=plain jvmTest :tools:pack-converter:test
-
-      - name: Build Android app
-        run: ./gradlew --console=plain :androidApp:assembleDebug
-
-      - name: Upload test reports
+      - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: test-reports
-          path: '**/build/reports/tests/'
+          name: reports
+          path: '**/build/reports/'
+          if-no-files-found: ignore
