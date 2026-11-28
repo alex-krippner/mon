@@ -87,13 +87,13 @@ convention plugins. Platform entry points only embed `:shared`.
 | --- | --- |
 | `:shared` | The single `App()` composable, `MonNavHost`, the Koin bootstrap `initKoin`, Compose resources. |
 | `:core:model` | Data models: `Reading`, `ReadingSummary`, `MonToken`, `Language`, `DictionaryEntry`, ... |
-| `:core:domain` | Use cases: `AddReadingUseCase`, `TokenizePendingReadingsUseCase`, `LookupWordUseCase`, and `PendingTokenization`. |
-| `:core:data` | Repositories (`ReadingRepository`, `UserRepository`); maps between Room entities and models. |
+| `:core:domain` | Use cases: `AddReadingUseCase`, `TokenizePendingReadingsUseCase`, `LookupWordUseCase`, the saved-word use cases (`SaveWordUseCase`, `RemoveSavedWordUseCase`, `RestoreSavedWordUseCase`, `SetSavedWordNoteUseCase`), and `PendingTokenization`. |
+| `:core:data` | Repositories (`ReadingRepository`, `VocabularyRepository`, `UserRepository`); maps between Room entities and models. |
 | `:core:database` | Room `MonDatabase`, DAOs, schemas and migrations (KSP codegen). |
 | `:core:tokenizer` | `Tokenizer`, `TokenizerProvider`, and the Sudachi pack (`SudachiFormat`, `SudachiReader`). |
 | `:core:dictionary` | `MonDictionary`, `DictionaryProvider`, the JMdict reader and `jmdict-sqlite` format. |
 | `:core:packs` | The generic pack system: catalog, download, install, remove. Knows no file format. |
-| `:core:ui` | Reusable content-aware Compose UI (kanji lookup screens, `VocabEntryItem`). |
+| `:core:ui` | Reusable content-aware Compose UI: `TokenizedText`, the look-up sheet, and the vocabulary pieces (`VocabWordCard`, `SentenceWithWord`, `JlptLevelChip`, `SheetNoteField`). Has no resources of its own. |
 | `:core:designsystem` | Theme, components, modifiers, generated icon catalog. No domain models. |
 | `:core:navigation` | Navigation 3 keys (`MonNavKey`) and `MonNavConfiguration`. |
 | `:core:arch` | `BaseViewModel<State, Intent, Effect>`. |
@@ -301,7 +301,11 @@ sequenceDiagram
 - Each bottom-bar tab (`Library`, `Vocabulary`, `Dictionaries`) has its own back stack, owned by
   `MonAppNavigator`. The bottom bar is rendered by `MonNavHost` on every screen, with the shown tab
   selected. It hides while the on-screen keyboard is open (`isKeyboardOpen()` in
-  `:core:designsystem`). Strings live in each feature's `composeResources`.
+  `:core:designsystem`).
+- Strings live in each feature's `composeResources`; do not hardcode UI strings. A count uses a
+  `<plurals>` resource with `pluralStringResource` ("1 word", "2 words"), not a fixed plural.
+  `:core:ui` and `:core:designsystem` have no resources: the feature passes them the strings they
+  need as parameters (`VocabWordCard(noteMarker = …)`, `LookupBottomSheet(strings = …)`).
 
 ### Leaving the Import screen
 
@@ -469,6 +473,58 @@ cancels any running lookup, shows the sheet in its loading state, and maps the `
 `LookupUiState`; only the lookup for the latest tap can change the sheet. Opening a reading is
 recorded by the Library, which starts the Reader, not by the Reader.
 
+### Saving a word
+
+The look-up sheet of the Reader can save the tapped word. `ReaderViewModel` keeps the entries of the
+latest lookup and saves the first one shown, so the saved entry is the one the user saw.
+
+```mermaid
+sequenceDiagram
+  participant S as Look-up sheet
+  participant R as ReaderViewModel
+  participant UC as SaveWordUseCase
+  participant V as VocabularyRepository
+  participant DB as Room (saved_word)
+
+  S->>R: ToggleSave
+  R->>UC: execute(readingId, tokenIndex, entry)
+  UC->>UC: sentenceAround(tokens, index), vocabularyForm()
+  UC->>V: save(NewSavedWord)
+  V->>DB: saveIfAbsent (unique readingId + dictionaryForm)
+  DB-->>R: observeForReading emits, the highlights and the sheet update
+```
+
+- **A snapshot, not a link.** A saved word stores its dictionary form, surface, kana, first gloss,
+  JMdict entry number and the sentence it came from (the sentence text, the word's offsets in it,
+  and the sentence's offset in the reading). It shows without any dictionary pack. Nothing
+  re-reads the dictionary later. The JLPT level is always null for now because the dictionaries
+  carry none.
+- **One word per form per reading.** The key is `vocabularyForm()`: the token's dictionary form,
+  or its surface when the tokenizer gave none. `saved_word` has a unique index on
+  `(readingId, dictionaryForm)`, and saving again returns the existing word. The Reader
+  highlights every token whose form is saved, so a saved word is marked everywhere it occurs.
+- **Deleted with the reading** (`ON DELETE CASCADE`).
+- **Unsaving stays possible without a dictionary.** The sheet shows the toggle and the note when
+  the lookup found an entry *or* the word is already saved (`ReaderSelection.canSave`).
+- **Remove and Undo.** `RemoveSavedWordUseCase` returns the removed word; the Reader sends a
+  `ShowRemoved` effect with it, and Undo calls `RestoreSavedWordUseCase`, which puts back the same
+  id, note and time. The typed note is stored before the word is removed, so Undo keeps it.
+- **Notes.** A blank note means no note, and a note is cut to `MAX_NOTE_LENGTH`. The Reader keeps
+  the typed text as a draft and stores it when the field loses focus, when another word is tapped
+  and when the sheet closes.
+- **Reading the words.** The Vocabulary screens (`:feature:vocabulary`) read through
+  `VocabularyRepository` (`observeGroups()` for the tab, `observeForReading` for one reading) and
+  filter in memory (`VocabularyFilter.kt`).
+
+### Opening a saved word in its reading
+
+The Vocabulary screens open a saved word's sheet; "Show in reading" navigates to
+`Reader(readingId, focusWordId)`. The Reader resolves the word's token from the sentence offsets
+(`tokenIndexAtOffset`), scrolls to it and outlines it until the user scrolls or taps. The key
+`ReadingVocabulary(readingId)` (one reading's words) is pushed from the Reader and from a group's
+"See all" in the tab; `MonAppNavigator.navigateTo` goes back to a key already in the stack instead
+of pushing it again, so Reader and list do not pile up in a loop.
+
 ### Installing a pack
 
 ```mermaid
@@ -488,7 +544,8 @@ sequenceDiagram
 
 ## 6. Persistence and data
 
-- **Room** (`MonDatabase`) stores readings and their tokens. A reading records the id of the
+- **Room** (`MonDatabase`) stores readings and their tokens, and the saved words (`saved_word`,
+  one row per word per reading, with a cascade delete from the reading). A reading records the id of the
   tokenizer that produced its tokens (`tokenizedWith`); `null` means pending. Schemas are exported
   to `core/database/schemas/`. Before the first release a schema change edits version 1 in place
   (no migrations); after it, every schema change bumps the version and needs a `Migration`,
