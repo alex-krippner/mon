@@ -55,6 +55,8 @@ class VocabularyFilterTest {
     assertEquals(listOf("b"), ids("cold"))
     assertEquals(listOf("b"), ids("cold winter"))
     assertEquals(emptyList(), ids("cold summer"))
+    // A Japanese keyboard types the ideographic space between words.
+    assertEquals(listOf("b"), ids("cold\u3000winter"))
   }
 
   @Test

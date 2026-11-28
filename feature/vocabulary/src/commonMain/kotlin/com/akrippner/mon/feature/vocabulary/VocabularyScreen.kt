@@ -42,6 +42,7 @@ import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_filte
 import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_group_count
 import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_more_from
 import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_no_matches
+import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_note_marker
 import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_search_placeholder
 import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_see_all
 import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_snackbar_removed
@@ -49,6 +50,7 @@ import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_snack
 import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_subtitle
 import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_title
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -86,7 +88,12 @@ fun VocabularyScreen(
     title = stringResource(Res.string.vocabulary_title),
     subtitle =
       if (state.forOneReading) {
-        stringResource(Res.string.vocabulary_subtitle, state.readingTitle, state.totalWords)
+        pluralStringResource(
+          Res.plurals.vocabulary_subtitle,
+          state.totalWords,
+          state.readingTitle,
+          state.totalWords,
+        )
       } else {
         null
       },
@@ -173,14 +180,23 @@ private fun VocabularyList(state: VocabularyState, onIntent: (VocabularyIntent) 
         item(key = "header-${section.readingId}") {
           VocabularyGroupHeader(
             title = section.title,
-            countLabel = stringResource(Res.string.vocabulary_group_count, section.wordCount),
+            countLabel =
+              pluralStringResource(
+                Res.plurals.vocabulary_group_count,
+                section.wordCount,
+                section.wordCount,
+              ),
             seeAllLabel = stringResource(Res.string.vocabulary_see_all),
             onClick = { onIntent(VocabularyIntent.OpenReading(section.readingId)) },
           )
         }
       }
       items(section.words, key = { it.id }) { word ->
-        VocabWordCard(word = word, onClick = { onIntent(VocabularyIntent.WordTapped(word.id)) })
+        VocabWordCard(
+          word = word,
+          noteMarker = stringResource(Res.string.vocabulary_note_marker),
+          onClick = { onIntent(VocabularyIntent.WordTapped(word.id)) },
+        )
       }
       if (section.moreCount > 0) {
         item(key = "more-${section.readingId}") {

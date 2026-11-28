@@ -450,6 +450,28 @@ class ReaderViewModelTest {
     }
 
   @Test
+  fun aSavedWord_canStillBeRemovedWhenTheLookupFindsNothing() =
+    runTest(testDispatcher) {
+      repository.reading.value = reading(tokens)
+      val viewModel = viewModel()
+      advanceUntilIdle()
+      viewModel.onIntent(ReaderIntent.TokenTapped(0))
+      advanceUntilIdle()
+      viewModel.onIntent(ReaderIntent.ToggleSave)
+      advanceUntilIdle()
+      viewModel.onIntent(ReaderIntent.DismissLookup)
+
+      // The dictionary is gone: the sheet has no entry, but the word is saved.
+      dictionary.entries = emptyList()
+      viewModel.onIntent(ReaderIntent.TokenTapped(0))
+      advanceUntilIdle()
+
+      val selection = viewModel.state.value.selection!!
+      assertFalse(selection.hasEntry)
+      assertTrue(selection.canSave)
+    }
+
+  @Test
   fun removingAWord_sendsAnEffectWithTheNote_andUndoRestoresIt() =
     runTest(testDispatcher) {
       repository.reading.value = reading(tokens)

@@ -58,10 +58,13 @@ internal class MonAppNavigator(
 
   /**
    * Pops [key] only if it is on top of a stack, so a late or repeated close cannot pop the screen
-   * below it.
+   * below it. The same key can be on top of two tabs' stacks (a reading's vocabulary opened from
+   * the Reader in Library and from "See all" in Vocabulary), so the shown tab is tried first: the
+   * screen asking to close is the one the user sees.
    */
   fun close(key: NavKey) {
-    stacks.values
+    val candidates = listOf(current) + stacks.values.filter { it !== current }
+    candidates
       .firstOrNull { it.lastOrNull() == key && it.size > 1 }
       ?.let { it.removeAt(it.lastIndex) }
   }

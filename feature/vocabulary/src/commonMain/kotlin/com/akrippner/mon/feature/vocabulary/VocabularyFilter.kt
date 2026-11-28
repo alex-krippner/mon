@@ -42,11 +42,18 @@ internal fun buildSections(
 
 /**
  * Whether the word has one of [levels] (any, if empty) and its word, kana, gloss or note contains
- * every space-separated part of [query], ignoring case.
+ * every whitespace-separated part of [query] (including the ideographic space a Japanese keyboard
+ * types), ignoring case.
  */
 internal fun SavedWord.matches(query: String, levels: Set<JlptLevel>): Boolean {
   if (levels.isNotEmpty() && jlpt !in levels) return false
-  val parts = query.trim().split(' ').filter { it.isNotEmpty() }
+  // Not a regex: on the JVM `\s` does not match the ideographic space.
+  val parts =
+    query
+      .map { if (it.isWhitespace()) ' ' else it }
+      .joinToString("")
+      .split(' ')
+      .filter { it.isNotEmpty() }
   if (parts.isEmpty()) return true
   val haystack = listOfNotNull(dictionaryForm, surface, kana, gloss, note).joinToString("\n")
   return parts.all { haystack.contains(it, ignoreCase = true) }

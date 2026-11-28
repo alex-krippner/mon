@@ -29,10 +29,16 @@ import com.akrippner.mon.core.model.data.SentenceRef
 /**
  * A saved word on the vocabulary lists: the word with its kana and JLPT level, its gloss, the
  * sentence it was saved from with the word in bold, and the user's note. The whole card is one tap
- * target.
+ * target. [noteMarker] is drawn before the note (the caller supplies it, so it is a string
+ * resource).
  */
 @Composable
-fun VocabWordCard(word: SavedWord, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun VocabWordCard(
+  word: SavedWord,
+  noteMarker: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
   val colors = MonTheme.colors
   val typography = MonTheme.typography
   val japanese = LocaleList("ja")
@@ -88,7 +94,7 @@ fun VocabWordCard(word: SavedWord, onClick: () -> Unit, modifier: Modifier = Mod
       ?.takeIf { it.isNotBlank() }
       ?.let { note ->
         Text(
-          text = "— $note",
+          text = "$noteMarker $note",
           style = typography.labelSmall.copy(color = colors.secondary),
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
@@ -117,6 +123,7 @@ private fun VocabWordCardPreview() {
           note = "my note about memory themes",
           savedAt = 0,
         ),
+      noteMarker = "—",
       onClick = {},
       modifier = Modifier.padding(16.dp),
     )

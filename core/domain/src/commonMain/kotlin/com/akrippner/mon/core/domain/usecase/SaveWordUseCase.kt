@@ -5,6 +5,8 @@ import com.akrippner.mon.core.data.VocabularyRepository
 import com.akrippner.mon.core.domain.vocabulary.sentenceAround
 import com.akrippner.mon.core.domain.vocabulary.vocabularyForm
 import com.akrippner.mon.core.model.data.DictionaryEntry
+import com.akrippner.mon.core.model.data.Headword
+import com.akrippner.mon.core.model.data.MonToken
 import com.akrippner.mon.core.model.data.NewSavedWord
 import com.akrippner.mon.core.model.data.SavedWord
 
@@ -34,10 +36,7 @@ class SaveWordUseCase(
         readingId = readingId,
         dictionaryForm = dictionaryForm,
         surface = token.surface,
-        kana =
-          headword?.reading
-            ?: headword?.text?.takeIf { it.all(::isKana) }
-            ?: katakanaToHiragana(token.pronunciation),
+        kana = kanaOf(entry, headword, token, dictionaryForm),
         gloss = entry.senses.firstOrNull()?.glosses?.joinToString("; ").orEmpty(),
         // The dictionaries carry no JLPT level yet.
         jlpt = null,
@@ -48,6 +47,25 @@ class SaveWordUseCase(
     )
   }
 }
+
+/**
+ * The reading of the dictionary form. The token's own pronunciation is the reading of the surface
+ * ("デアッ" for 出会っ), so it is used only when the surface is the dictionary form; otherwise a word the
+ * entry gives no reading for is saved without one.
+ */
+private fun kanaOf(
+  entry: DictionaryEntry,
+  headword: Headword?,
+  token: MonToken,
+  dictionaryForm: String,
+): String =
+  headword?.reading
+    ?: headword?.text?.takeIf { it.all(::isKana) }
+    ?: entry.headwords.firstNotNullOfOrNull { other ->
+      other.reading ?: other.text.takeIf { it.all(::isKana) }
+    }
+    ?: token.pronunciation.takeIf { token.surface == dictionaryForm }?.let(::katakanaToHiragana)
+    ?: ""
 
 private fun isKana(char: Char): Boolean = char in 'ぁ'..'ゟ' || char in '゠'..'ヿ'
 

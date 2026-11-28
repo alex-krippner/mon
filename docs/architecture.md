@@ -42,6 +42,7 @@ flowchart TB
     addreading[":feature:addreading"]
     dictionaries[":feature:dictionaries"]
     reader[":feature:reader"]
+    vocabulary[":feature:vocabulary"]
   end
 
   subgraph Core
@@ -96,7 +97,7 @@ convention plugins. Platform entry points only embed `:shared`.
 | `:core:designsystem` | Theme, components, modifiers, generated icon catalog. No domain models. |
 | `:core:navigation` | Navigation 3 keys (`MonNavKey`) and `MonNavConfiguration`. |
 | `:core:arch` | `BaseViewModel<State, Intent, Effect>`. |
-| `:feature:*` | Screens: library, add reading, dictionaries (pack management), reader (text with furigana and the word look-up sheet). |
+| `:feature:*` | Screens: library, add reading, dictionaries (pack management), reader (text with furigana and the word look-up sheet), vocabulary (saved words, all or per reading). |
 | `:tools:pack-converter` | Turns dictionary source files into packs and writes the catalog. |
 
 ## 2. Layers and rules
@@ -297,10 +298,10 @@ sequenceDiagram
 - Features do not depend on `:core:navigation`. `MonNavHost` collects their effects and maps them
   to `MonNavKey`s (`Library`, `AddReading`, `Dictionaries`, `Reader`). A new key must be registered
   in `MonNavConfiguration`, or back-stack restore crashes.
-- The bottom bar is rendered by `MonNavHost` while a tab screen (`Library`, `Dictionaries`) is on
-  top, on the `Reader` with no tab selected, and on `AddReading` with Library selected. It hides
-  while the on-screen keyboard is open (`isKeyboardOpen()` in `:core:designsystem`). Strings live in
-  each feature's `composeResources`.
+- Each bottom-bar tab (`Library`, `Vocabulary`, `Dictionaries`) has its own back stack, owned by
+  `MonAppNavigator`. The bottom bar is rendered by `MonNavHost` on every screen, with the shown tab
+  selected. It hides while the on-screen keyboard is open (`isKeyboardOpen()` in
+  `:core:designsystem`). Strings live in each feature's `composeResources`.
 
 ### Leaving the Import screen
 

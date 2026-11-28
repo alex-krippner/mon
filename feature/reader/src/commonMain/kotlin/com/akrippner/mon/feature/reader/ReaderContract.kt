@@ -46,12 +46,19 @@ data class ReaderSelection(
   val token: DisplayToken,
   val lookup: LookupUiState,
   /** True if the lookup found an entry, so the word can be saved. */
-  val canSave: Boolean = false,
+  val hasEntry: Boolean = false,
   /** The saved word for the tapped token, or null if it is not saved. */
   val saved: SavedWord? = null,
   /** The note as typed; it is stored when the field loses focus and when the sheet closes. */
   val noteDraft: String = "",
-)
+) {
+  /**
+   * Whether the sheet offers the save toggle and the note. A saved word keeps them even when the
+   * lookup finds nothing (the pack is gone, or offline), so it can still be removed or annotated.
+   */
+  val canSave: Boolean
+    get() = hasEntry || saved != null
+}
 
 enum class ReaderError {
   NotFound,

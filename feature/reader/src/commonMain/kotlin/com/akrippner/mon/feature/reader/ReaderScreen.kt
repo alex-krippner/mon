@@ -71,6 +71,7 @@ import com.akrippner.mon.feature.reader.generated.resources.reader_vocabulary_de
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -118,7 +119,12 @@ fun ReaderScreen(
           count = state.savedCount,
           active = state.openedFromVocabulary,
           onClick = { onIntent(ReaderIntent.OpenVocabulary) },
-          description = stringResource(Res.string.reader_vocabulary_description, state.savedCount),
+          description =
+            pluralStringResource(
+              Res.plurals.reader_vocabulary_description,
+              state.savedCount,
+              state.savedCount,
+            ),
         )
         Spacer(Modifier.width(8.dp))
       }

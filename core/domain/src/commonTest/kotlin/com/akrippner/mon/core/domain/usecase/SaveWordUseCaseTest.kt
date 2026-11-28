@@ -97,6 +97,14 @@ class SaveWordUseCaseTest {
   }
 
   @Test
+  fun anInflectedTokenWithoutAReading_isNotGivenTheSurfacesPronunciation() = runTest {
+    // 出会っ is read デアッ, which is not the reading of 出会う.
+    val word = useCase.execute("r1", 4, entry(headwords = listOf(Headword("出会う"))))!!
+
+    assertEquals("", word.kana)
+  }
+
+  @Test
   fun theHeadwordThatMatchesTheDictionaryForm_givesTheKana() = runTest {
     val headwords = listOf(Headword("出逢う", "であう"), Headword("出会う", "であう"))
 

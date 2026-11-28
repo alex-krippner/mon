@@ -20,7 +20,10 @@
     <string name="reader_lookup_note_label">Note</string>
     <string name="reader_lookup_note_placeholder">Add a note…</string>
     <string name="reader_lookup_saved_helper">Saved with this sentence from %1$s.</string>
-    <string name="reader_vocabulary_description">Vocabulary, %1$d saved words</string>
+    <plurals name="reader_vocabulary_description">
+        <item quantity="one">Vocabulary, %1$d saved word</item>
+        <item quantity="other">Vocabulary, %1$d saved words</item>
+    </plurals>
     <string name="reader_saved_words">Saved words</string>
     <string name="reader_snackbar_removed">Removed from vocabulary</string>
     <string name="reader_snackbar_undo">Undo</string>

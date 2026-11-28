@@ -49,8 +49,9 @@ and dictionary system is in `docs/dictionary-architecture.md`. Read them when a 
 - `:core:designsystem` — theme, components, icon catalog. No domain models.
 - `:core:navigation` — Navigation 3 keys (`MonNavKey`) and `MonNavConfiguration`.
 - `:core:arch` — `BaseViewModel<State, Intent, Effect>`.
-- `:feature:library`, `:feature:addreading`, `:feature:dictionaries`, `:feature:reader` — one screen
-  each (the reader also owns the look-up sheet's state; the sheet itself is in `:core:ui`).
+- `:feature:library`, `:feature:addreading`, `:feature:dictionaries`, `:feature:reader`,
+  `:feature:vocabulary` — one screen each (the reader also owns the look-up sheet's state; the sheet
+  itself is in `:core:ui`; vocabulary has the tab and the list of one reading's saved words).
 - `:tools:pack-converter` — command-line tool (not in the app) that turns dictionary source files
   into packs and writes the catalog.
 - `:androidApp`, `:desktopApp`, `:iosApp` — platform entrypoints; all embed `:shared`.
@@ -97,10 +98,12 @@ Dependency injection is Koin. Every module registers its Koin module in `:shared
   `:shared` maps them to nav keys. To add a destination: add the key to `MonNavKey`, register it in
   `MonNavConfiguration` (the only place; forgetting it crashes on back-stack restore), and add an
   `entry<…>` to `MonNavHost`.
-- The bottom bar is rendered by `MonNavHost`, while a tab's screen is on top, on the `Reader`
-  (with no tab selected, as in the design) and on `AddReading` (Library selected). It hides while
-  the on-screen keyboard is open (`isKeyboardOpen()` in `:core:designsystem`). Its tabs are the
-  `tabs` list there.
+- Each bottom-bar tab (Library, Vocabulary, Dictionaries; the `tabs` list in `MonNavHost`) has its own
+  back stack, kept while another tab is shown. `MonAppNavigator` owns them: `navigateTo` pushes on
+  the shown tab's stack, `back` pops it (from a tab's root it goes to Library), and `close(key)`
+  pops the key from the shown tab's stack first. The bottom bar is always rendered by `MonNavHost`,
+  with the shown tab selected, also on the `Reader` and `AddReading`. It hides while the on-screen
+  keyboard is open (`isKeyboardOpen()` in `:core:designsystem`).
 - The import screen (`:feature:addreading`) reads `.txt` files through `expect`/`actual` code in
   `file/`: the system picker on Android and desktop, and a file drop target on desktop only. Common
   code only sees a `PickedFile`; the checks and decoding (`TextFileDecoder.kt`) are plain Kotlin.

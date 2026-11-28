@@ -248,7 +248,7 @@ class ReaderViewModel(
           if (current != null && current.index == index) {
             copy(
               selection =
-                current.copy(lookup = outcome.state, canSave = outcome.entries.isNotEmpty())
+                current.copy(lookup = outcome.state, hasEntry = outcome.entries.isNotEmpty())
             )
           } else {
             this
