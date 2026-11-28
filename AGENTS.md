@@ -49,8 +49,9 @@ and dictionary system is in `docs/dictionary-architecture.md`. Read them when a 
 - `:core:designsystem` — theme, components, icon catalog. No domain models.
 - `:core:navigation` — Navigation 3 keys (`MonNavKey`) and `MonNavConfiguration`.
 - `:core:arch` — `BaseViewModel<State, Intent, Effect>`.
-- `:feature:library`, `:feature:addreading`, `:feature:dictionaries`, `:feature:reader` — one screen
-  each (the reader also owns the look-up sheet's state; the sheet itself is in `:core:ui`).
+- `:feature:library`, `:feature:addreading`, `:feature:dictionaries`, `:feature:reader`,
+  `:feature:vocabulary` — one screen each (the reader also owns the look-up sheet's state; the sheet
+  itself is in `:core:ui`; vocabulary has the tab and the list of one reading's saved words).
 - `:tools:pack-converter` — command-line tool (not in the app) that turns dictionary source files
   into packs and writes the catalog.
 - `:androidApp`, `:desktopApp`, `:iosApp` — platform entrypoints; all embed `:shared`.
@@ -81,6 +82,20 @@ Tokenization:
   pending. `saveAnalysis` only writes to a pending reading, so tokenizing twice is harmless.
 - Only a Japanese Sudachi pack exists today, so readings in other languages stay pending.
 
+Saved vocabulary:
+
+- A saved word is a snapshot: its dictionary form, surface, kana, first gloss and the sentence it
+  came from (text, word offsets, sentence offset in the reading) are stored with it, so it shows
+  without a dictionary pack. Nothing re-reads the dictionary later. JLPT is always null for now.
+- A reading has one saved word per `vocabularyForm()` (the token's dictionary form, or its surface
+  if there is none); `saved_word` has a unique index on `(readingId, dictionaryForm)` and cascades
+  with the reading. The Reader highlights every token with a saved form.
+- Writes go through `SaveWordUseCase`, `RemoveSavedWordUseCase` (returns the word, for Undo),
+  `RestoreSavedWordUseCase` and `SetSavedWordNoteUseCase`. The Vocabulary screens read through
+  `VocabularyRepository`.
+- The look-up sheet offers Save and the note when the lookup found an entry or the word is already
+  saved, so a saved word can be removed when the dictionary is gone (`ReaderSelection.canSave`).
+
 Dependency injection is Koin. Every module registers its Koin module in `:shared` (`Koin.kt`,
 `initKoin`); new modules must be added there.
 
@@ -97,10 +112,12 @@ Dependency injection is Koin. Every module registers its Koin module in `:shared
   `:shared` maps them to nav keys. To add a destination: add the key to `MonNavKey`, register it in
   `MonNavConfiguration` (the only place; forgetting it crashes on back-stack restore), and add an
   `entry<…>` to `MonNavHost`.
-- The bottom bar is rendered by `MonNavHost`, while a tab's screen is on top, on the `Reader`
-  (with no tab selected, as in the design) and on `AddReading` (Library selected). It hides while
-  the on-screen keyboard is open (`isKeyboardOpen()` in `:core:designsystem`). Its tabs are the
-  `tabs` list there.
+- Each bottom-bar tab (Library, Vocabulary, Dictionaries; the `tabs` list in `MonNavHost`) has its own
+  back stack, kept while another tab is shown. `MonAppNavigator` owns them: `navigateTo` pushes on
+  the shown tab's stack, `back` pops it (from a tab's root it goes to Library), and `close(key)`
+  pops the key from the shown tab's stack first. The bottom bar is always rendered by `MonNavHost`,
+  with the shown tab selected, also on the `Reader` and `AddReading`. It hides while the on-screen
+  keyboard is open (`isKeyboardOpen()` in `:core:designsystem`).
 - The import screen (`:feature:addreading`) reads `.txt` files through `expect`/`actual` code in
   `file/`: the system picker on Android and desktop, and a file drop target on desktop only. Common
   code only sees a `PickedFile`; the checks and decoding (`TextFileDecoder.kt`) are plain Kotlin.
@@ -112,6 +129,12 @@ Dependency injection is Koin. Every module registers its Koin module in `:shared
   between any two characters, also inside a word, as in the design.
 - Strings live in each feature's `src/commonMain/composeResources/values/strings.xml`; the
   `mon.feature` plugin gives each feature its own resource package. Do not hardcode UI strings.
+  A count uses a `<plurals>` resource with `pluralStringResource`, not a fixed plural. `:core:ui`
+  and `:core:designsystem` have no resources, so the feature passes them the strings they show as
+  parameters (for example `VocabWordCard(noteMarker = …)`).
+- `Reader(readingId, focusWordId)` opens at a saved word's sentence and outlines the word.
+  `ReadingVocabulary(readingId)` is pushed from the Reader and from "See all" in the Vocabulary tab;
+  `navigateTo` goes back to a key already in the stack instead of pushing it again.
 
 ## Quirks and gotchas
 
