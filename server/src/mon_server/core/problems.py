@@ -48,11 +48,27 @@ def problem_response(problem: Problem, headers: dict[str, str] | None = None) ->
 
 
 def problem_responses(*statuses: int) -> dict[int | str, dict[str, Any]]:
-    """`responses=` for a route, so the OpenAPI document lists its errors."""
-    return {
-        status: {"model": Problem, "content": {PROBLEM_JSON: {}}, "description": _TITLES[status]}
-        for status in statuses
-    }
+    """`responses=` for a route, so the OpenAPI document lists its errors. FastAPI files the model
+    under application/json; `install` moves it to application/problem+json."""
+    return {status: {"model": Problem, "description": _TITLES[status]} for status in statuses}
+
+
+def _problem_media_type(app: FastAPI) -> None:
+    build = app.openapi
+
+    def openapi() -> dict[str, Any]:
+        if app.openapi_schema is None:
+            schema = build()
+            for path in schema.get("paths", {}).values():
+                for operation in path.values():
+                    for status, response in operation.get("responses", {}).items():
+                        content = response.get("content", {})
+                        if status[0] in "45" and "application/json" in content:
+                            content[PROBLEM_JSON] = content.pop("application/json")
+            app.openapi_schema = schema
+        return app.openapi_schema
+
+    app.openapi = openapi  # type: ignore[method-assign]
 
 
 _TITLES = {
@@ -68,6 +84,7 @@ _TITLES = {
 
 def install(app: FastAPI) -> None:
     """Answers every error, also FastAPI's own, as a problem."""
+    _problem_media_type(app)
 
     @app.exception_handler(ProblemException)
     async def _problem(_: Request, error: ProblemException) -> JSONResponse:

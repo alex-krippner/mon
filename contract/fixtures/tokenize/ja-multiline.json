@@ -1,0 +1,475 @@
+{
+  "language": "ja",
+  "text": "吾輩は猫である。名前はまだ無い。\n\nどこで生れたかとんと見当がつかぬ。\r\n「本当？」　と彼は言った。",
+  "tokenizerId": "sudachipy-core@20260428",
+  "tokens": [
+    {
+      "surface": "吾輩",
+      "dictionaryForm": "吾輩",
+      "pronunciation": "ワガハイ",
+      "partOfSpeech": [
+        "代名詞",
+        "*",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "は",
+      "dictionaryForm": "は",
+      "pronunciation": "ハ",
+      "partOfSpeech": [
+        "助詞",
+        "係助詞",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "猫",
+      "dictionaryForm": "猫",
+      "pronunciation": "ネコ",
+      "partOfSpeech": [
+        "名詞",
+        "普通名詞",
+        "一般",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "で",
+      "dictionaryForm": "だ",
+      "pronunciation": "デ",
+      "partOfSpeech": [
+        "助動詞",
+        "*",
+        "*",
+        "*",
+        "助動詞-ダ",
+        "連用形-一般"
+      ]
+    },
+    {
+      "surface": "ある",
+      "dictionaryForm": "ある",
+      "pronunciation": "アル",
+      "partOfSpeech": [
+        "動詞",
+        "非自立可能",
+        "*",
+        "*",
+        "五段-ラ行",
+        "終止形-一般"
+      ]
+    },
+    {
+      "surface": "。",
+      "dictionaryForm": "。",
+      "pronunciation": "。",
+      "partOfSpeech": [
+        "補助記号",
+        "句点",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "名前",
+      "dictionaryForm": "名前",
+      "pronunciation": "ナマエ",
+      "partOfSpeech": [
+        "名詞",
+        "普通名詞",
+        "一般",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "は",
+      "dictionaryForm": "は",
+      "pronunciation": "ハ",
+      "partOfSpeech": [
+        "助詞",
+        "係助詞",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "まだ",
+      "dictionaryForm": "まだ",
+      "pronunciation": "マダ",
+      "partOfSpeech": [
+        "副詞",
+        "*",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "無い",
+      "dictionaryForm": "無い",
+      "pronunciation": "ナイ",
+      "partOfSpeech": [
+        "形容詞",
+        "非自立可能",
+        "*",
+        "*",
+        "形容詞",
+        "終止形-一般"
+      ]
+    },
+    {
+      "surface": "。",
+      "dictionaryForm": "。",
+      "pronunciation": "。",
+      "partOfSpeech": [
+        "補助記号",
+        "句点",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "\n\n",
+      "dictionaryForm": "\n\n",
+      "pronunciation": "\n\n",
+      "partOfSpeech": [
+        "空白",
+        "*",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "どこ",
+      "dictionaryForm": "どこ",
+      "pronunciation": "ドコ",
+      "partOfSpeech": [
+        "代名詞",
+        "*",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "で",
+      "dictionaryForm": "で",
+      "pronunciation": "デ",
+      "partOfSpeech": [
+        "助詞",
+        "格助詞",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "生れ",
+      "dictionaryForm": "生れる",
+      "pronunciation": "ウマレ",
+      "partOfSpeech": [
+        "動詞",
+        "一般",
+        "*",
+        "*",
+        "下一段-ラ行",
+        "連用形-一般"
+      ]
+    },
+    {
+      "surface": "た",
+      "dictionaryForm": "た",
+      "pronunciation": "タ",
+      "partOfSpeech": [
+        "助動詞",
+        "*",
+        "*",
+        "*",
+        "助動詞-タ",
+        "終止形-一般"
+      ]
+    },
+    {
+      "surface": "か",
+      "dictionaryForm": "か",
+      "pronunciation": "カ",
+      "partOfSpeech": [
+        "助詞",
+        "終助詞",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "と",
+      "dictionaryForm": "と",
+      "pronunciation": "ト",
+      "partOfSpeech": [
+        "助詞",
+        "格助詞",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "んと",
+      "dictionaryForm": "んと",
+      "pronunciation": "ント",
+      "partOfSpeech": [
+        "感動詞",
+        "フィラー",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "見当",
+      "dictionaryForm": "見当",
+      "pronunciation": "ケントウ",
+      "partOfSpeech": [
+        "名詞",
+        "普通名詞",
+        "一般",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "が",
+      "dictionaryForm": "が",
+      "pronunciation": "ガ",
+      "partOfSpeech": [
+        "助詞",
+        "格助詞",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "つか",
+      "dictionaryForm": "つく",
+      "pronunciation": "ツカ",
+      "partOfSpeech": [
+        "動詞",
+        "非自立可能",
+        "*",
+        "*",
+        "五段-カ行",
+        "未然形-一般"
+      ]
+    },
+    {
+      "surface": "ぬ",
+      "dictionaryForm": "ぬ",
+      "pronunciation": "ヌ",
+      "partOfSpeech": [
+        "助動詞",
+        "*",
+        "*",
+        "*",
+        "助動詞-ヌ",
+        "終止形-一般"
+      ]
+    },
+    {
+      "surface": "。",
+      "dictionaryForm": "。",
+      "pronunciation": "。",
+      "partOfSpeech": [
+        "補助記号",
+        "句点",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "\r\n",
+      "dictionaryForm": "\r\n",
+      "pronunciation": "\r\n",
+      "partOfSpeech": [
+        "空白",
+        "*",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "「",
+      "dictionaryForm": "「",
+      "pronunciation": "「",
+      "partOfSpeech": [
+        "補助記号",
+        "括弧開",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "本当",
+      "dictionaryForm": "本当",
+      "pronunciation": "ホントウ",
+      "partOfSpeech": [
+        "名詞",
+        "普通名詞",
+        "一般",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "？",
+      "dictionaryForm": "?",
+      "pronunciation": "?",
+      "partOfSpeech": [
+        "補助記号",
+        "句点",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "」",
+      "dictionaryForm": "」",
+      "pronunciation": "」",
+      "partOfSpeech": [
+        "補助記号",
+        "括弧閉",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "　",
+      "dictionaryForm": " ",
+      "pronunciation": "キゴウ",
+      "partOfSpeech": [
+        "空白",
+        "*",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "と",
+      "dictionaryForm": "と",
+      "pronunciation": "ト",
+      "partOfSpeech": [
+        "助詞",
+        "格助詞",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "彼",
+      "dictionaryForm": "彼",
+      "pronunciation": "カレ",
+      "partOfSpeech": [
+        "代名詞",
+        "*",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "は",
+      "dictionaryForm": "は",
+      "pronunciation": "ハ",
+      "partOfSpeech": [
+        "助詞",
+        "係助詞",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "言っ",
+      "dictionaryForm": "言う",
+      "pronunciation": "イッ",
+      "partOfSpeech": [
+        "動詞",
+        "一般",
+        "*",
+        "*",
+        "五段-ワア行",
+        "連用形-促音便"
+      ]
+    },
+    {
+      "surface": "た",
+      "dictionaryForm": "た",
+      "pronunciation": "タ",
+      "partOfSpeech": [
+        "助動詞",
+        "*",
+        "*",
+        "*",
+        "助動詞-タ",
+        "終止形-一般"
+      ]
+    },
+    {
+      "surface": "。",
+      "dictionaryForm": "。",
+      "pronunciation": "。",
+      "partOfSpeech": [
+        "補助記号",
+        "句点",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    }
+  ]
+}

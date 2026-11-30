@@ -1,0 +1,259 @@
+{
+  "language": "de",
+  "text": "Er sagte:  „Ja!“\n\nDann ging er – leise – nach Hause.\r\n",
+  "tokenizerId": "spacy-de_core_news_sm@3.8.0",
+  "tokens": [
+    {
+      "surface": "Er",
+      "dictionaryForm": "er",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "PRON",
+        "PPER"
+      ]
+    },
+    {
+      "surface": " ",
+      "dictionaryForm": " ",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "SPACE",
+        "_SP"
+      ]
+    },
+    {
+      "surface": "sagte",
+      "dictionaryForm": "sagen",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "VERB",
+        "VVFIN"
+      ]
+    },
+    {
+      "surface": ":",
+      "dictionaryForm": ":",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "PUNCT",
+        "$."
+      ]
+    },
+    {
+      "surface": " ",
+      "dictionaryForm": " ",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "SPACE",
+        "_SP"
+      ]
+    },
+    {
+      "surface": " ",
+      "dictionaryForm": " ",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "SPACE",
+        "_SP"
+      ]
+    },
+    {
+      "surface": "„",
+      "dictionaryForm": "„",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "PUNCT",
+        "$("
+      ]
+    },
+    {
+      "surface": "Ja",
+      "dictionaryForm": "ja",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "PART",
+        "PTKANT"
+      ]
+    },
+    {
+      "surface": "!",
+      "dictionaryForm": "!",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "PUNCT",
+        "$."
+      ]
+    },
+    {
+      "surface": "“",
+      "dictionaryForm": "“",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "PUNCT",
+        "$("
+      ]
+    },
+    {
+      "surface": "\n\n",
+      "dictionaryForm": "\n\n",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "SPACE",
+        "_SP"
+      ]
+    },
+    {
+      "surface": "Dann",
+      "dictionaryForm": "dann",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "ADV",
+        "ADV"
+      ]
+    },
+    {
+      "surface": " ",
+      "dictionaryForm": " ",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "SPACE",
+        "_SP"
+      ]
+    },
+    {
+      "surface": "ging",
+      "dictionaryForm": "gehen",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "VERB",
+        "VVFIN"
+      ]
+    },
+    {
+      "surface": " ",
+      "dictionaryForm": " ",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "SPACE",
+        "_SP"
+      ]
+    },
+    {
+      "surface": "er",
+      "dictionaryForm": "er",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "PRON",
+        "PPER"
+      ]
+    },
+    {
+      "surface": " ",
+      "dictionaryForm": " ",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "SPACE",
+        "_SP"
+      ]
+    },
+    {
+      "surface": "–",
+      "dictionaryForm": "–",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "PUNCT",
+        "$("
+      ]
+    },
+    {
+      "surface": " ",
+      "dictionaryForm": " ",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "SPACE",
+        "_SP"
+      ]
+    },
+    {
+      "surface": "leise",
+      "dictionaryForm": "leise",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "ADV",
+        "ADJD"
+      ]
+    },
+    {
+      "surface": " ",
+      "dictionaryForm": " ",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "SPACE",
+        "_SP"
+      ]
+    },
+    {
+      "surface": "–",
+      "dictionaryForm": "–",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "PUNCT",
+        "$("
+      ]
+    },
+    {
+      "surface": " ",
+      "dictionaryForm": " ",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "SPACE",
+        "_SP"
+      ]
+    },
+    {
+      "surface": "nach",
+      "dictionaryForm": "nach",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "ADP",
+        "APPR"
+      ]
+    },
+    {
+      "surface": " ",
+      "dictionaryForm": " ",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "SPACE",
+        "_SP"
+      ]
+    },
+    {
+      "surface": "Hause",
+      "dictionaryForm": "Haus",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "NOUN",
+        "NN"
+      ]
+    },
+    {
+      "surface": ".",
+      "dictionaryForm": ".",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "PUNCT",
+        "$."
+      ]
+    },
+    {
+      "surface": "\r\n",
+      "dictionaryForm": "\r\n",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "SPACE",
+        "_SP"
+      ]
+    }
+  ]
+}

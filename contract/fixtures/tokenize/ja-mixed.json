@@ -1,0 +1,228 @@
+{
+  "language": "ja",
+  "text": "ＡＩとPythonで3,000件のデータを処理した。ｶﾀｶﾅもOK！",
+  "tokenizerId": "sudachipy-core@20260428",
+  "tokens": [
+    {
+      "surface": "ＡＩ",
+      "dictionaryForm": "AI",
+      "pronunciation": "エーアイ",
+      "partOfSpeech": [
+        "名詞",
+        "普通名詞",
+        "一般",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "と",
+      "dictionaryForm": "と",
+      "pronunciation": "ト",
+      "partOfSpeech": [
+        "助詞",
+        "格助詞",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "Python",
+      "dictionaryForm": "Python",
+      "pronunciation": "パイソン",
+      "partOfSpeech": [
+        "名詞",
+        "固有名詞",
+        "一般",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "で",
+      "dictionaryForm": "で",
+      "pronunciation": "デ",
+      "partOfSpeech": [
+        "助詞",
+        "格助詞",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "3,000",
+      "dictionaryForm": "3,000",
+      "pronunciation": "サンレイレイレイ",
+      "partOfSpeech": [
+        "名詞",
+        "数詞",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "件",
+      "dictionaryForm": "件",
+      "pronunciation": "ケン",
+      "partOfSpeech": [
+        "名詞",
+        "普通名詞",
+        "助数詞可能",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "の",
+      "dictionaryForm": "の",
+      "pronunciation": "ノ",
+      "partOfSpeech": [
+        "助詞",
+        "格助詞",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "データ",
+      "dictionaryForm": "データ",
+      "pronunciation": "データ",
+      "partOfSpeech": [
+        "名詞",
+        "普通名詞",
+        "一般",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "を",
+      "dictionaryForm": "を",
+      "pronunciation": "ヲ",
+      "partOfSpeech": [
+        "助詞",
+        "格助詞",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "処理",
+      "dictionaryForm": "処理",
+      "pronunciation": "ショリ",
+      "partOfSpeech": [
+        "名詞",
+        "普通名詞",
+        "サ変可能",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "し",
+      "dictionaryForm": "する",
+      "pronunciation": "シ",
+      "partOfSpeech": [
+        "動詞",
+        "非自立可能",
+        "*",
+        "*",
+        "サ行変格",
+        "連用形-一般"
+      ]
+    },
+    {
+      "surface": "た",
+      "dictionaryForm": "た",
+      "pronunciation": "タ",
+      "partOfSpeech": [
+        "助動詞",
+        "*",
+        "*",
+        "*",
+        "助動詞-タ",
+        "終止形-一般"
+      ]
+    },
+    {
+      "surface": "。",
+      "dictionaryForm": "。",
+      "pronunciation": "。",
+      "partOfSpeech": [
+        "補助記号",
+        "句点",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "ｶﾀｶﾅ",
+      "dictionaryForm": "カタカナ",
+      "pronunciation": "カタカナ",
+      "partOfSpeech": [
+        "名詞",
+        "普通名詞",
+        "一般",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "も",
+      "dictionaryForm": "も",
+      "pronunciation": "モ",
+      "partOfSpeech": [
+        "助詞",
+        "係助詞",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "OK",
+      "dictionaryForm": "OK",
+      "pronunciation": "オーケー",
+      "partOfSpeech": [
+        "名詞",
+        "普通名詞",
+        "サ変可能",
+        "*",
+        "*",
+        "*"
+      ]
+    },
+    {
+      "surface": "！",
+      "dictionaryForm": "!",
+      "pronunciation": "!",
+      "partOfSpeech": [
+        "補助記号",
+        "句点",
+        "*",
+        "*",
+        "*",
+        "*"
+      ]
+    }
+  ]
+}

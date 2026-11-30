@@ -9,7 +9,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from pydantic import Field
 
-from mon_server.core.api import CamelModel
+from mon_server.core.api import CamelModel, CamelRequest
 from mon_server.core.health import require_ready
 from mon_server.core.problems import ProblemException, problem_responses
 from mon_server.tokenize.domain import Token, TokenizedText, TokenizerFailed, UnsupportedLanguage
@@ -29,7 +29,7 @@ def tokenize_service(request: Request) -> TokenizeService:
 Service = Annotated[TokenizeService, Depends(tokenize_service)]
 
 
-class TokenizeRequest(CamelModel):
+class TokenizeRequest(CamelRequest):
     language: str = Field(
         pattern=r"^[a-z]{2,3}$", examples=["ja"], description="BCP 47 language tag"
     )

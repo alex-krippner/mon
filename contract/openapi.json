@@ -1,0 +1,683 @@
+{
+  "components": {
+    "schemas": {
+      "DictionariesResponse": {
+        "properties": {
+          "dictionaries": {
+            "items": {
+              "$ref": "#/components/schemas/DictionaryDto"
+            },
+            "title": "Dictionaries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dictionaries"
+        ],
+        "title": "DictionariesResponse",
+        "type": "object"
+      },
+      "DictionaryDto": {
+        "properties": {
+          "glossLanguage": {
+            "title": "Glosslanguage",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceDto"
+          },
+          "sourceLanguage": {
+            "title": "Sourcelanguage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "sourceLanguage",
+          "glossLanguage"
+        ],
+        "title": "DictionaryDto",
+        "type": "object"
+      },
+      "EntryDto": {
+        "properties": {
+          "headwords": {
+            "items": {
+              "$ref": "#/components/schemas/HeadwordDto"
+            },
+            "title": "Headwords",
+            "type": "array"
+          },
+          "id": {
+            "description": "<source id>:<entry number>",
+            "examples": [
+              "jmdict-eng:1358280"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "labels": {
+            "items": {
+              "$ref": "#/components/schemas/LabelDto"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "senses": {
+            "items": {
+              "$ref": "#/components/schemas/SenseDto"
+            },
+            "title": "Senses",
+            "type": "array"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceDto"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "headwords",
+          "senses",
+          "labels"
+        ],
+        "title": "EntryDto",
+        "type": "object"
+      },
+      "HeadwordDto": {
+        "properties": {
+          "reading": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reading"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "reading"
+        ],
+        "title": "HeadwordDto",
+        "type": "object"
+      },
+      "LabelDto": {
+        "properties": {
+          "kind": {
+            "description": "pos, gender, register, domain, frequency or other",
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "LabelDto",
+        "type": "object"
+      },
+      "LookupResponse": {
+        "properties": {
+          "entries": {
+            "description": "Best match first; empty when not found",
+            "items": {
+              "$ref": "#/components/schemas/EntryDto"
+            },
+            "title": "Entries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "title": "LookupResponse",
+        "type": "object"
+      },
+      "Problem": {
+        "description": "An error. `type` is a stable identifier clients may branch on; `title` is for people.",
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status"
+        ],
+        "title": "Problem",
+        "type": "object"
+      },
+      "SenseDto": {
+        "properties": {
+          "glosses": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Glosses",
+            "type": "array"
+          },
+          "labels": {
+            "items": {
+              "$ref": "#/components/schemas/LabelDto"
+            },
+            "title": "Labels",
+            "type": "array"
+          }
+        },
+        "required": [
+          "glosses",
+          "labels"
+        ],
+        "title": "SenseDto",
+        "type": "object"
+      },
+      "SourceDto": {
+        "properties": {
+          "attribution": {
+            "description": "Licence text; clients must show it with the entries",
+            "title": "Attribution",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "version",
+          "attribution"
+        ],
+        "title": "SourceDto",
+        "type": "object"
+      },
+      "TokenDto": {
+        "properties": {
+          "dictionaryForm": {
+            "description": "The form to look up, e.g. 食べる for 食べた",
+            "title": "Dictionaryform",
+            "type": "string"
+          },
+          "partOfSpeech": {
+            "description": "Japanese: Sudachi's six levels. Others: [universal POS, language tag].",
+            "items": {
+              "type": "string"
+            },
+            "title": "Partofspeech",
+            "type": "array"
+          },
+          "pronunciation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reading in katakana (Japanese); null when the language has none. An empty string or null means: show no furigana.",
+            "title": "Pronunciation"
+          },
+          "surface": {
+            "description": "The text as written. All surfaces joined are the input.",
+            "title": "Surface",
+            "type": "string"
+          }
+        },
+        "required": [
+          "surface",
+          "dictionaryForm",
+          "pronunciation",
+          "partOfSpeech"
+        ],
+        "title": "TokenDto",
+        "type": "object"
+      },
+      "TokenizeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "description": "BCP 47 language tag",
+            "examples": [
+              "ja"
+            ],
+            "pattern": "^[a-z]{2,3}$",
+            "title": "Language",
+            "type": "string"
+          },
+          "text": {
+            "description": "At most 50000 characters; clients split longer texts at line breaks.",
+            "examples": [
+              "今日は良い天気ですね。"
+            ],
+            "maxLength": 50000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "language",
+          "text"
+        ],
+        "title": "TokenizeRequest",
+        "type": "object"
+      },
+      "TokenizeResponse": {
+        "properties": {
+          "tokenizerId": {
+            "description": "name@version of the tokenizer; store it with the tokens",
+            "examples": [
+              "sudachipy-core@20260428"
+            ],
+            "title": "Tokenizerid",
+            "type": "string"
+          },
+          "tokens": {
+            "items": {
+              "$ref": "#/components/schemas/TokenDto"
+            },
+            "title": "Tokens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tokenizerId",
+          "tokens"
+        ],
+        "title": "TokenizeResponse",
+        "type": "object"
+      },
+      "TokenizerDto": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          }
+        },
+        "required": [
+          "language",
+          "id"
+        ],
+        "title": "TokenizerDto",
+        "type": "object"
+      },
+      "TokenizersResponse": {
+        "properties": {
+          "tokenizers": {
+            "items": {
+              "$ref": "#/components/schemas/TokenizerDto"
+            },
+            "title": "Tokenizers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tokenizers"
+        ],
+        "title": "TokenizersResponse",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "summary": "Tokenizing and dictionary lookups for language learners",
+    "title": "Mon API",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/dictionaries": {
+      "get": {
+        "description": "The dictionaries the server can look words up in, with their attribution.",
+        "operationId": "dictionaries",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionariesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too many requests; retry after Retry-After seconds"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not ready or at capacity; retry after Retry-After seconds"
+          }
+        },
+        "summary": "Dictionaries",
+        "tags": [
+          "dictionary"
+        ]
+      }
+    },
+    "/v1/dictionary/{term}": {
+      "get": {
+        "description": "Looks up a word: `term` is the dictionary form, `surface` the form in the text (tried when\nthe term finds nothing), `reading` the surface's reading (ranks entries with that reading\nfirst; send it only when the surface is the dictionary form).",
+        "operationId": "lookup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "term",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Term",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z]{2,3}$",
+              "title": "Source",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "gloss",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z]{2,3}$",
+              "title": "Gloss",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "surface",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Surface"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reading",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reading"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too many requests; retry after Retry-After seconds"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not ready or at capacity; retry after Retry-After seconds"
+          }
+        },
+        "summary": "Lookup",
+        "tags": [
+          "dictionary"
+        ]
+      }
+    },
+    "/v1/tokenize": {
+      "post": {
+        "description": "Splits a text into tokens. The surfaces, joined without a separator, are the text.",
+        "operationId": "tokenize",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenizeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too many requests; retry after Retry-After seconds"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Server error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not ready or at capacity; retry after Retry-After seconds"
+          }
+        },
+        "summary": "Tokenize",
+        "tags": [
+          "tokenize"
+        ]
+      }
+    },
+    "/v1/tokenizers": {
+      "get": {
+        "description": "The languages the server can tokenize, and the tokenizer id each answer will carry.",
+        "operationId": "tokenizers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenizersResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too many requests; retry after Retry-After seconds"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not ready or at capacity; retry after Retry-After seconds"
+          }
+        },
+        "summary": "Tokenizers",
+        "tags": [
+          "tokenize"
+        ]
+      }
+    }
+  }
+}
