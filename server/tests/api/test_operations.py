@@ -29,6 +29,7 @@ def fake_services(*tokenizers, dictionaries=()):
 
 
 def client_for(services=None, **settings) -> TestClient:
+    settings.setdefault("exit_on_startup_failure", False)
     app = create_app(Settings(**settings), services or fake_services())
     return TestClient(app)
 
@@ -246,3 +247,13 @@ def test_rate_limit_keys_on_the_address_the_proxy_saw():
         other = client.get("/v1/tokenizers", headers={"x-forwarded-for": "8.8.8.8"})
 
     assert [first.status_code, forged.status_code, other.status_code] == [200, 429, 200]
+
+
+def test_metrics_are_not_served_through_the_public_proxy():
+    with client_for(trusted_proxy_hops=1) as client:
+        wait_ready(client)
+        public = client.get("/metrics", headers={"x-forwarded-for": "1.2.3.4"})
+        scraper = client.get("/metrics")
+
+    assert public.status_code == 404
+    assert scraper.status_code == 200

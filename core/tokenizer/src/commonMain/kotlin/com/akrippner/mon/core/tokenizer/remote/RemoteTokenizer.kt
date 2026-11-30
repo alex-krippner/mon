@@ -39,10 +39,15 @@ internal class RemoteTokenizer(
         listener.onUnavailable()
         throw TokenizerUnavailableException("Mon's server can't tokenize right now", e)
       } catch (e: ApiRequestException) {
-        // The server no longer takes this request (e.g. it dropped the language). Ask it again
-        // what it offers before the next attempt.
-        listener.onTokenizerChanged()
-        throw TokenizerUnavailableException("Mon's server refused to tokenize", e)
+        if (e.status == 400) {
+          // The server no longer offers the language. Ask again what it offers; the new list
+          // won't contain it, so this does not repeat.
+          listener.onTokenizerChanged()
+          throw TokenizerUnavailableException("Mon's server no longer tokenizes $language", e)
+        }
+        // Anything else (its tokenizer failed on this text, or a contract mismatch) fails this
+        // text only, and announces nothing: a change would retry at once, again and again.
+        throw IllegalStateException("Mon's server could not tokenize this text ($id)", e)
       }
     if (response.tokenizerId != id) {
       listener.onTokenizerChanged()

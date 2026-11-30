@@ -2,7 +2,8 @@
 
 The process answers /health as soon as it runs, while the tokenizers load in the background.
 /ready says 200 only once they are loaded, so the load balancer sends no traffic to a machine that
-can't answer yet. If loading fails, /health fails too, and the host restarts the machine.
+can't answer yet. If loading fails, /health fails too and the process exits (unless
+MON_EXIT_ON_STARTUP_FAILURE is false), so the host restarts the machine.
 """
 
 from __future__ import annotations

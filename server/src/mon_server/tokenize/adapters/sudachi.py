@@ -48,6 +48,6 @@ class SudachiTokenizer:
 
 
 def _reading(surface: str, reading: str) -> str:
-    """SudachiPy gives a line break itself as its reading; the app's Java Sudachi gives "". The app's
-    is kept, so both sides store the same tokens (checked by the app's TokenizeContractTest)."""
+    """SudachiPy gives a line break itself as its reading; the app's Java Sudachi gives "". The
+    app's is kept, so both sides store the same tokens (checked by TokenizeContractTest)."""
     return "" if not surface.strip("\r\n") else reading

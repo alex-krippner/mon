@@ -1,5 +1,6 @@
 package com.akrippner.mon.core.tokenizer.di
 
+import com.akrippner.mon.core.network.MonApi
 import com.akrippner.mon.core.tokenizer.CompositeTokenizerProvider
 import com.akrippner.mon.core.tokenizer.PackTokenizerProvider
 import com.akrippner.mon.core.tokenizer.TokenizerProvider
@@ -17,11 +18,14 @@ import org.koin.dsl.module
 val tokenizerModule = module {
   includes(tokenizerFormatModule)
   single<TokenizerProvider> {
+    val local = PackTokenizerProvider(get())
+    // No MonApi when no server URL is set (see MON_API_URL): installed packs only.
+    val api = getOrNull<MonApi>() ?: return@single local
     CompositeTokenizerProvider(
-      local = PackTokenizerProvider(get()),
+      local = local,
       // The provider is an app-wide singleton, so the scope of its reachability check is never
       // cancelled, like the pack manager's.
-      remote = RemoteTokenizerProvider(get(), CoroutineScope(SupervisorJob() + Dispatchers.Default)),
+      remote = RemoteTokenizerProvider(api, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
     )
   }
 }

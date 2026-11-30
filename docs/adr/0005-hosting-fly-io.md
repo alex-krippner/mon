@@ -17,7 +17,9 @@ Cloud Run (an idle minimum instance alone is ≈ $13).
 - Four machines: `min_machines_running = 2`, the other two stopped and started by Fly's proxy when
   the concurrency soft limit is reached. The pool size is the cost cap. About €15 a month with VAT.
 - Portability rules, so that moving to Hetzner later takes a few evenings and no app release:
-  - a custom domain (`api.<domain>`) from day one; clients never see `*.fly.dev`;
+  - a custom domain (`api.<domain>`) from day one; clients never see `*.fly.dev` (Fly app names
+    are global: a client pointed at one would send its users' texts to whoever holds the name).
+    Until the domain exists, the app's `MON_API_URL` is null and it uses packs only;
   - configuration only through environment variables;
   - rate limits and backpressure in the app, not in Fly configuration;
   - metrics as a Prometheus `/metrics` endpoint, logs as JSON on stdout;

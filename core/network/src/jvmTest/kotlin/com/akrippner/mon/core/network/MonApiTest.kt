@@ -85,6 +85,20 @@ class MonApiTest {
   }
 
   @Test
+  fun tokenizerFailureOnTheTextIsARequestErrorNotUnavailable() = runTest {
+    val api = api {
+      respond(
+        """{"type":"tokenizer-failed","title":"Tokenizer failed","status":500}""",
+        HttpStatusCode.InternalServerError,
+        headersOf(HttpHeaders.ContentType, "application/problem+json"),
+      )
+    }
+
+    val error = assertFailsWith<ApiRequestException> { api.tokenize("ja", "x") }
+    assertEquals("tokenizer-failed", error.type)
+  }
+
+  @Test
   fun answerThatBreaksTheContractIsARequestError() = runTest {
     val api = api { respond("""{"unexpected":true}""", headers = json) }
 

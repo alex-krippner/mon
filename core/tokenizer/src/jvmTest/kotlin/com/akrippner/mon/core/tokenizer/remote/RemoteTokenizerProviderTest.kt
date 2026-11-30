@@ -39,6 +39,8 @@ private class FakeServer {
   var up = true
   var tokenizerIds = mapOf("ja" to "sudachipy-core@1", "de" to "spacy-de@1", "xx" to "unknown@1")
   val texts = mutableListOf<String>()
+  /** When set, /v1/tokenize answers with this status. */
+  var tokenizeStatus: HttpStatusCode? = null
   var tokenizersCalls = 0
 
   private val json = headersOf(HttpHeaders.ContentType, "application/json")
@@ -68,6 +70,9 @@ private class FakeServer {
         respond("""{"tokenizers":[$list]}""", headers = json)
       }
       "/v1/tokenize" -> {
+        tokenizeStatus?.let {
+          return respondError(it)
+        }
         val body = Json.parseToJsonElement(request.body.toByteArray().decodeToString())
         val language = body.jsonObject["language"]!!.jsonPrimitive.content
         val text = body.jsonObject["text"]!!.jsonPrimitive.content
@@ -166,8 +171,54 @@ class RemoteTokenizerProviderTest {
     assertFailsWith<TokenizerUnavailableException> { tokenizer.tokenize("Haus") }
 
     server.up = true
+    advanceTimeBy(31.seconds) // The probe sees the server again.
     provider.tokenizerFor(Language.GERMAN)
     assertEquals(2, server.tokenizersCalls)
+  }
+
+  @Test
+  fun whileTheServerIsDownCallsFailAtOnceWithoutTheNetwork() = runTest {
+    server.up = false
+    val provider = provider()
+    assertFailsWith<TokenizerUnavailableException> { provider.tokenizerFor(Language.GERMAN) }
+    val calls = server.tokenizersCalls
+
+    assertFailsWith<TokenizerUnavailableException> { provider.tokenizerFor(Language.ENGLISH) }
+
+    assertEquals(calls, server.tokenizersCalls)
+  }
+
+  @Test
+  fun refusedTextFailsAloneAndAnnouncesNothing() = runTest {
+    val provider = provider()
+    val emissions = mutableListOf<Unit>()
+    backgroundScope.launch { provider.changes.toList(emissions) }
+    val tokenizer = provider.tokenizerFor(Language.GERMAN)!!
+
+    for (status in listOf(HttpStatusCode.NotFound, HttpStatusCode.UnprocessableEntity)) {
+      server.tokenizeStatus = status
+      // Not "unavailable": that would block the language. And no change: that would retry at once.
+      assertFailsWith<IllegalStateException> { tokenizer.tokenize("Haus") }
+    }
+    runCurrent()
+
+    assertEquals(1, emissions.size)
+  }
+
+  @Test
+  fun droppedLanguageIsAnnouncedOnce() = runTest {
+    val provider = provider()
+    val emissions = mutableListOf<Unit>()
+    backgroundScope.launch { provider.changes.toList(emissions) }
+    val tokenizer = provider.tokenizerFor(Language.GERMAN)!!
+    server.tokenizeStatus = HttpStatusCode.BadRequest
+    server.tokenizerIds = server.tokenizerIds - "de"
+
+    assertFailsWith<TokenizerUnavailableException> { tokenizer.tokenize("Haus") }
+    runCurrent()
+
+    assertEquals(2, emissions.size)
+    assertNull(provider.tokenizerFor(Language.GERMAN))
   }
 
   @Test

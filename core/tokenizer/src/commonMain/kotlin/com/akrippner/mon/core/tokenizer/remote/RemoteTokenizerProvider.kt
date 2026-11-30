@@ -48,7 +48,15 @@ internal class RemoteTokenizerProvider(
   override val changes: Flow<Unit> = generation.map {}
 
   override suspend fun tokenizerFor(language: Language): Tokenizer? =
-    mutex.withLock { offered ?: load().also { offered = it } }[language]
+    mutex
+      .withLock {
+        // While the server is known to be down, answer at once: adding a reading must not wait for
+        // a connection timeout. The probe announces when it is back.
+        if (offered == null && probe?.isActive == true) {
+          throw TokenizerUnavailableException("Mon's server is not reachable yet")
+        }
+        offered ?: load().also { offered = it }
+      }[language]
 
   /** Called with [mutex] held. */
   private suspend fun load(): Map<Language, Tokenizer> =

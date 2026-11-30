@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
+import sys
 import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
@@ -95,6 +97,10 @@ def create_app(
         except Exception as error:
             log.exception("startup failed")
             lifecycle.failure = type(error).__name__
+            if settings.exit_on_startup_failure:
+                logging.shutdown()
+                sys.stdout.flush()
+                os._exit(3)  # Not SystemExit: that would only end this task.
             return
         app.state.tokenize_service = built.tokenize
         app.state.lookup_service = built.lookup

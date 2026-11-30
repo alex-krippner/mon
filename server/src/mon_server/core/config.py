@@ -18,8 +18,8 @@ class Settings(BaseSettings):
     max_body_bytes: int = Field(default=512 * 1024, description="Larger requests get 413")
     max_in_flight: int = Field(
         default=4,
-        description="Requests one instance works on at once; more get 503 + Retry-After. "
-        "Fly's soft limit uses the same number to start another machine.",
+        description="API requests one instance works on at once; more get 503 + Retry-After. "
+        "Behind a proxy with its own concurrency limit, set it to that hard limit (fly.toml).",
     )
     rate_limit_per_minute: int = Field(
         default=120, description="Requests per client IP per minute and instance; more get 429"
@@ -28,5 +28,10 @@ class Settings(BaseSettings):
         default=0,
         description="Proxies in front of the app that append to X-Forwarded-For (1 behind Fly's "
         "or Hetzner's load balancer); the rate limit keys on the address the outermost one saw",
+    )
+    exit_on_startup_failure: bool = Field(
+        default=True,
+        description="Exit when the tokenizers or dictionaries fail to load, so the host restarts "
+        "the machine instead of keeping one that never gets ready",
     )
     log_level: str = "INFO"

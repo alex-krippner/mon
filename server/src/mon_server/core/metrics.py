@@ -49,5 +49,9 @@ router = APIRouter(include_in_schema=False)
 
 @router.get("/metrics")
 def metrics(request: Request) -> Response:
+    # Behind a load balancer, public requests carry X-Forwarded-For; the host's own scraper (Fly's,
+    # Prometheus on a private network) calls the machine directly. Only the latter may read it.
+    if request.app.state.settings.trusted_proxy_hops > 0 and "x-forwarded-for" in request.headers:
+        return Response(status_code=404)
     registry = request.app.state.metrics.registry
     return Response(generate_latest(registry), media_type=CONTENT_TYPE_LATEST)

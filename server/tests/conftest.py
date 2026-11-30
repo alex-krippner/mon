@@ -27,7 +27,7 @@ def pytest_collection_modifyitems(config, items):
 
 @pytest.fixture(scope="session")
 def settings() -> Settings:
-    return Settings(data_dir=DATA_DIR)
+    return Settings(data_dir=DATA_DIR, exit_on_startup_failure=False)
 
 
 def wait_ready(client: TestClient, timeout: float = 60) -> TestClient:
