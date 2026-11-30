@@ -24,4 +24,9 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = Field(
         default=120, description="Requests per client IP per minute and instance; more get 429"
     )
+    trusted_proxy_hops: int = Field(
+        default=0,
+        description="Proxies in front of the app that append to X-Forwarded-For (1 behind Fly's "
+        "or Hetzner's load balancer); the rate limit keys on the address the outermost one saw",
+    )
     log_level: str = "INFO"

@@ -134,7 +134,10 @@ def create_app(
     app.add_middleware(GZipMiddleware, minimum_size=1024)
     app.add_middleware(InFlightLimit, max_in_flight=settings.max_in_flight, metrics=app_metrics)
     app.add_middleware(
-        RateLimit, limiter=RateLimiter(settings.rate_limit_per_minute), metrics=app_metrics
+        RateLimit,
+        limiter=RateLimiter(settings.rate_limit_per_minute),
+        metrics=app_metrics,
+        proxy_hops=settings.trusted_proxy_hops,
     )
     app.add_middleware(BodySizeLimit, max_bytes=settings.max_body_bytes, metrics=app_metrics)
     app.add_middleware(json_logging.ObserveRequests, metrics=app_metrics)

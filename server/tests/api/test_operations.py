@@ -235,3 +235,14 @@ def test_large_responses_are_gzipped(client):
         headers={"accept-encoding": "gzip"},
     )
     assert response.headers.get("content-encoding") == "gzip"
+
+
+def test_rate_limit_keys_on_the_address_the_proxy_saw():
+    with client_for(rate_limit_per_minute=1, trusted_proxy_hops=1) as client:
+        wait_ready(client)
+        # The client forges the left part; the proxy appended the real address on the right.
+        first = client.get("/v1/tokenizers", headers={"x-forwarded-for": "1.1.1.1, 9.9.9.9"})
+        forged = client.get("/v1/tokenizers", headers={"x-forwarded-for": "2.2.2.2, 9.9.9.9"})
+        other = client.get("/v1/tokenizers", headers={"x-forwarded-for": "8.8.8.8"})
+
+    assert [first.status_code, forged.status_code, other.status_code] == [200, 429, 200]

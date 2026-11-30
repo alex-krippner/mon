@@ -115,17 +115,30 @@ class RateLimiter:
         return max(1, 60 - int(now % 60))
 
 
-class RateLimit:
-    """429 + Retry-After when a client IP exceeds the limit. Behind a proxy, uvicorn's
-    --proxy-headers puts the client's address into scope["client"]."""
+def client_ip(scope: Scope, proxy_hops: int) -> str:
+    """The client's address. Behind `proxy_hops` proxies that each append the address they saw to
+    X-Forwarded-For, it is that many entries from the right. Entries further left come from the
+    client and can be forged, so they are never used. With no proxy, it is the peer address."""
+    if proxy_hops > 0:
+        header = dict(scope["headers"]).get(b"x-forwarded-for", b"").decode("latin-1")
+        hops = [h.strip() for h in header.split(",") if h.strip()]
+        if len(hops) >= proxy_hops:
+            return hops[-proxy_hops]
+    client = scope.get("client")
+    return client[0] if client else "unknown"
 
-    def __init__(self, app: ASGIApp, limiter: RateLimiter, metrics: Metrics) -> None:
-        self.app, self.limiter, self.metrics = app, limiter, metrics
+
+class RateLimit:
+    """429 + Retry-After when a client IP exceeds the limit."""
+
+    def __init__(
+        self, app: ASGIApp, limiter: RateLimiter, metrics: Metrics, proxy_hops: int = 0
+    ) -> None:
+        self.app, self.limiter, self.metrics, self.proxy_hops = app, limiter, metrics, proxy_hops
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if _is_api(scope):
-            client = scope.get("client")
-            retry_after = self.limiter.check(client[0] if client else "unknown")
+            retry_after = self.limiter.check(client_ip(scope, self.proxy_hops))
             if retry_after is not None:
                 self.metrics.rejected.labels("rate_limited").inc()
                 await _reject(
