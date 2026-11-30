@@ -42,7 +42,11 @@ and dictionary system is in `docs/dictionary-architecture.md`. Read them when a 
   `LookupWordUseCase`) and `PendingTokenization`.
 - `:core:data` — repositories; only maps between Room entities and `:core:model`.
 - `:core:database` — Room database and DAOs, with KSP codegen.
-- `:core:tokenizer` — `Tokenizer`, `TokenizerProvider`, and the Sudachi pack.
+- `:core:tokenizer` — `Tokenizer`, `TokenizerProvider`, the Sudachi pack, and the server's
+  tokenizers (`RemoteTokenizerProvider`); `CompositeTokenizerProvider` asks the pack first.
+- `:core:network` — `MonApi`, the client of Mon's server. Its models are generated from
+  `contract/openapi.json` at build time (openapi-generator, `generateApiModels`); never edit or
+  commit them.
 - `:core:dictionary` — `MonDictionary`, `DictionaryProvider`, the JMdict reader and file format.
 - `:core:packs` — the generic pack system (catalog, download, install, remove). Knows no file format.
 - `:core:ui` — reusable Compose UI that knows about content.
@@ -80,7 +84,27 @@ Tokenization:
   every `TokenizerProvider.changes`, one run at a time.
 - A reading stores the id of the tokenizer that produced its tokens (`tokenizedWith`); null means
   pending. `saveAnalysis` only writes to a pending reading, so tokenizing twice is harmless.
-- Only a Japanese Sudachi pack exists today, so readings in other languages stay pending.
+- Without a local pack, `RemoteTokenizerProvider` uses Mon's server (Japanese, German). When the
+  server can't be reached it throws `TokenizerUnavailableException`, checks `/ready` in the
+  background, and emits `changes` once the server is back. English readings stay pending.
+
+## The server (`server/`)
+
+A Python service (FastAPI, SudachiPy, spaCy) for every client; see `server/README.md` and the ADRs
+in `docs/adr/`. It is hexagonal per domain (`tokenize/`, `dictionary/`): `domain.py`, `ports.py`
+and `service.py` import no framework or library, each library lives in one adapter, and `main.py`
+wires them. `uv run lint-imports` enforces it.
+
+- Commands, from `server/`: `uv sync`, `uv run python scripts/fetch_packs.py` (packs into `data/`,
+  ~110 MB, needed by the tests marked `data`), `uv run pytest -q`, `uv run ruff check .`,
+  `uv run lint-imports`.
+- The contract lives in `contract/`. After changing a DTO, run `scripts/export_openapi.py`; after
+  changing tokens (a library, model or pack version), run `scripts/make_fixtures.py` and review the
+  fixture diff. CI fails when either is out of date. The Kotlin tests in `:core:network` and
+  `:core:tokenizer` read `contract/` too.
+- Packs are pinned in `server/data.lock.json`; never point it at "latest". SudachiPy stays on 0.6.x
+  while the app uses Sudachi 0.7.5 (ADR 3).
+- Never log request bodies or looked-up words.
 
 Saved vocabulary:
 

@@ -1,41 +1,57 @@
-### Build and Run Android Application
+# Mon
 
-To build and run the development version of the Android app, use the run configuration from the run widget
-in your IDE’s toolbar or build it directly from the terminal:
-- on macOS/Linux
-  ```shell
-  ./gradlew :androidApp:assembleDebug
-  ```
-- on Windows
-  ```shell
-  .\gradlew.bat :androidApp:assembleDebug
-  ```
+A reading app for language learners: import a text, read it with furigana, tap a word to look it
+up, and save it with the sentence it came from. Kotlin Multiplatform (Android, desktop, iOS) with
+Compose Multiplatform, plus a Python server for tokenizing and dictionary lookups.
 
-### Build and Run Desktop (JVM) Application
+- [docs/architecture.md](docs/architecture.md): modules, layers and runtime flows of the app
+- [server/README.md](server/README.md): the server, its API, and how to add a language
+- [docs/adr/](docs/adr/README.md): architecture decisions
+- [contract/](contract): the server's published contract (OpenAPI document and token fixtures)
 
-To build and run the development version of the desktop app, use the run configuration from the run widget
-in your IDE’s toolbar or run it directly from the terminal:
-- on macOS/Linux
-  ```shell
-  ./gradlew :desktopApp:run
-  ```
-- on Windows
-  ```shell
-  .\gradlew.bat :desktopApp:run
-  ```
+## Tokenizers: one interface, two places
 
-### Build and Run iOS Application
+Both the app and the server define a tokenizer the same way: a **language**, an **id**
+(`name@version`, stored with the tokens) and **tokenize(text)**, returning tokens with a surface, a
+dictionary form, a reading and parts of speech. Joined, the surfaces are the text.
 
-To build and run the development version of the iOS app, use the run configuration from the run widget
-in your IDE’s toolbar or open the [/iosApp](./iosApp) directory in Xcode and run it from there.
-
----
-### Code Quality
-
-```bash
-
-./gradlew spotlessApply
-
-./gradlew detekt
-
+```kotlin
+// core/tokenizer/.../Tokenizer.kt (app)
+interface Tokenizer {
+  val language: Language
+  val id: String
+  suspend fun tokenize(text: String): List<MonToken>
+}
 ```
+
+```python
+# server/src/mon_server/tokenize/ports.py (server)
+class Tokenizer(Protocol):
+    language: str
+    id: str
+    max_chunk_bytes: int | None
+    def tokenize(self, text: str) -> list[Token]: ...
+```
+
+In the app, `CompositeTokenizerProvider` asks an installed pack first (`SudachiReader`, offline)
+and Mon's server otherwise (`RemoteTokenizer`). A reading whose language has neither stays
+*pending* and is tokenized once one is available, also when the server comes back.
+
+To add a language, see [server/README.md](server/README.md#adding-a-language).
+
+## Build and run
+
+```shell
+./gradlew :androidApp:assembleDebug      # Android
+./gradlew :desktopApp:run                # desktop
+```
+
+iOS: open [iosApp/](iosApp) in Xcode. The server: see [server/README.md](server/README.md#running-it).
+
+Checks, as CI runs them:
+
+```shell
+./gradlew spotlessCheck jvmTest :tools:pack-converter:test :androidApp:assembleDebug
+```
+
+`./gradlew spotlessApply` fixes the formatting.
