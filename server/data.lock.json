@@ -1,0 +1,47 @@
+{
+  "comment": "Packs the server bakes into its image (ADR 3): whole entries copied from a mon-data catalog.json, never 'latest'. Update by PR, then regenerate the fixtures.",
+  "packs": [
+    {
+      "id": "sudachi-core",
+      "name": "Sudachi core (Japanese)",
+      "sourceLanguage": "ja",
+      "glossLanguage": "ja",
+      "format": "sudachi-system",
+      "schema": 1,
+      "version": "20260428",
+      "url": "https://github.com/alex-krippner/mon-data/releases/download/sudachi-20260428/sudachi-core-20260428.dic.gz",
+      "sizeBytes": 72230984,
+      "unpackedSizeBytes": 217374303,
+      "sha256": "29734b8c341024cfbb1231648f9cee36b097ad808c950126e64db0b3d9aea896",
+      "attribution": "Japanese text analysis uses SudachiDict, © Works Applications Co., Ltd., licensed under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). SudachiDict includes data derived from UniDic and NEologd; see https://github.com/WorksApplications/SudachiDict/blob/develop/LEGAL for their notices."
+    },
+    {
+      "id": "jmdict-eng",
+      "name": "JMdict (English)",
+      "sourceLanguage": "ja",
+      "glossLanguage": "en",
+      "format": "jmdict-sqlite",
+      "schema": 1,
+      "version": "2026-11-09",
+      "url": "https://github.com/alex-krippner/mon-data/releases/download/jmdict-2026-11-09/jmdict-eng-2026-11-09.db.gz",
+      "sizeBytes": 23863754,
+      "unpackedSizeBytes": 89800704,
+      "sha256": "24d9cafecefe8309b504abe34660db2436cf724c0c43eec74867dd1acf829d2d",
+      "attribution": "This app uses the JMdict dictionary files. These files are the property of the Electronic Dictionary Research and Development Group, and are used in conformance with the Group's licence (https://www.edrdg.org/edrdg/licence.html), CC BY-SA 4.0. Converted with jmdict-simplified (https://github.com/scriptin/jmdict-simplified)."
+    },
+    {
+      "id": "jmdict-ger",
+      "name": "JMdict (German)",
+      "sourceLanguage": "ja",
+      "glossLanguage": "de",
+      "format": "jmdict-sqlite",
+      "schema": 1,
+      "version": "2026-11-09",
+      "url": "https://github.com/alex-krippner/mon-data/releases/download/jmdict-2026-11-09/jmdict-ger-2026-11-09.db.gz",
+      "sizeBytes": 14434277,
+      "unpackedSizeBytes": 53923840,
+      "sha256": "16bf568f0e4bf2d267bdce1147b353bebe454bce451e8e89d7c0670e5f1ae245",
+      "attribution": "This app uses the JMdict dictionary files. These files are the property of the Electronic Dictionary Research and Development Group, and are used in conformance with the Group's licence (https://www.edrdg.org/edrdg/licence.html), CC BY-SA 4.0. Converted with jmdict-simplified (https://github.com/scriptin/jmdict-simplified)."
+    }
+  ]
+}

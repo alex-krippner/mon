@@ -1,0 +1,115 @@
+{
+  "language": "de",
+  "text": "Die Kinder spielten gestern im Garten.",
+  "tokenizerId": "spacy-de_core_news_sm@3.8.0",
+  "tokens": [
+    {
+      "surface": "Die",
+      "dictionaryForm": "der",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "DET",
+        "ART"
+      ]
+    },
+    {
+      "surface": " ",
+      "dictionaryForm": " ",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "SPACE",
+        "_SP"
+      ]
+    },
+    {
+      "surface": "Kinder",
+      "dictionaryForm": "Kind",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "NOUN",
+        "NN"
+      ]
+    },
+    {
+      "surface": " ",
+      "dictionaryForm": " ",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "SPACE",
+        "_SP"
+      ]
+    },
+    {
+      "surface": "spielten",
+      "dictionaryForm": "spielen",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "VERB",
+        "VVFIN"
+      ]
+    },
+    {
+      "surface": " ",
+      "dictionaryForm": " ",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "SPACE",
+        "_SP"
+      ]
+    },
+    {
+      "surface": "gestern",
+      "dictionaryForm": "gestern",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "ADV",
+        "ADV"
+      ]
+    },
+    {
+      "surface": " ",
+      "dictionaryForm": " ",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "SPACE",
+        "_SP"
+      ]
+    },
+    {
+      "surface": "im",
+      "dictionaryForm": "in",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "ADP",
+        "APPRART"
+      ]
+    },
+    {
+      "surface": " ",
+      "dictionaryForm": " ",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "SPACE",
+        "_SP"
+      ]
+    },
+    {
+      "surface": "Garten",
+      "dictionaryForm": "Garten",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "NOUN",
+        "NN"
+      ]
+    },
+    {
+      "surface": ".",
+      "dictionaryForm": ".",
+      "pronunciation": null,
+      "partOfSpeech": [
+        "PUNCT",
+        "$."
+      ]
+    }
+  ]
+}

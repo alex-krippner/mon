@@ -6,6 +6,7 @@ import com.akrippner.mon.core.database.di.databaseModule
 import com.akrippner.mon.core.dictionary.di.dictionaryModule
 import com.akrippner.mon.core.domain.di.domainModule
 import com.akrippner.mon.core.domain.usecase.PendingTokenization
+import com.akrippner.mon.core.network.di.networkModule
 import com.akrippner.mon.core.packs.di.packsModule
 import com.akrippner.mon.core.tokenizer.di.tokenizerModule
 import com.akrippner.mon.feature.addreading.di.addReadingModule
@@ -37,6 +38,7 @@ fun initKoin(appDeclaration: KoinApplication.() -> Unit = {}) {
           tokenizerModule,
           dictionaryModule,
           packsModule,
+          networkModule,
         )
       }
       .koin

@@ -1,0 +1,53 @@
+# Fly.io configuration (ADR 5). The only Fly-specific file besides the deploy step; the image
+# itself runs anywhere. First deploy, from server/:
+#   fly launch --no-deploy --copy-config --name <app name> --region fra
+#   fly deploy
+#   fly scale count 4            # 2 always running + 2 stopped, started on demand = the cost cap
+#   fly certs add api.<domain>   # then a CNAME api.<domain> -> <app name>.fly.dev
+app = "mon-api" # replace with the name you launched; clients never use it (ADR 5)
+primary_region = "fra"
+kill_signal = "SIGTERM"
+kill_timeout = "25s" # uvicorn finishes open requests within 20 s (--timeout-graceful-shutdown)
+
+[build]
+dockerfile = "Dockerfile"
+
+[env]
+# Fly's proxy appends the client's address to X-Forwarded-For.
+MON_TRUSTED_PROXY_HOPS = "1"
+# The app's own cap equals Fly's hard limit, so Fly balances before the app has to say 503.
+MON_MAX_IN_FLIGHT = "8"
+MON_RATE_LIMIT_PER_MINUTE = "120"
+
+[http_service]
+internal_port = 8080
+force_https = true
+auto_stop_machines = "stop"
+auto_start_machines = true
+min_machines_running = 2
+
+[http_service.concurrency]
+type = "requests"
+soft_limit = 4 # above this Fly prefers other machines and starts a stopped one
+hard_limit = 8
+
+# Fly sends traffic only to machines whose /ready passes (models loaded).
+[[http_service.checks]]
+grace_period = "20s"
+interval = "15s"
+timeout = "3s"
+method = "GET"
+path = "/ready"
+
+[deploy]
+strategy = "rolling"
+
+[[vm]]
+size = "shared-cpu-1x"
+# Measured locally: ~340 MB resident after warm-up (Sudachi is memory-mapped). Try 768mb once the
+# deployed machines' memory graph confirms it; it saves about $1.50 per running machine.
+memory = "1gb"
+
+[metrics]
+port = 8080
+path = "/metrics"
