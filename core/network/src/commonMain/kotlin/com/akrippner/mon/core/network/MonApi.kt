@@ -1,0 +1,127 @@
+package com.akrippner.mon.core.network
+
+import com.akrippner.mon.core.network.api.model.TokenizeRequest
+import com.akrippner.mon.core.network.api.model.TokenizeResponse
+import com.akrippner.mon.core.network.api.model.TokenizerDto
+import com.akrippner.mon.core.network.api.model.TokenizersResponse
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.Json
+
+/**
+ * The base URL of Mon's server. Clients only ever see this name, so moving the server to another
+ * host is a DNS change, not an app release (ADR 5). Overridden for development with the system
+ * property `mon.apiUrl` or the environment variable `MON_API_URL` (desktop).
+ */
+const val MON_API_URL = "https://mon-api.fly.dev"
+
+/**
+ * Mon's server, as the published contract (`contract/openapi.json`) describes it. The models are
+ * generated from that file; this class adds the calls and maps failures to two exceptions:
+ * [ApiUnavailableException] (try again later) and [ApiRequestException] (this request will not
+ * succeed as it is).
+ */
+class MonApi internal constructor(private val client: HttpClient, baseUrl: String) {
+  private val base = baseUrl.trimEnd('/')
+
+  /**
+   * The tokens of [text]. The server accepts at most [MAX_TEXT_CHARS] characters; the caller splits
+   * longer texts.
+   */
+  suspend fun tokenize(language: String, text: String): TokenizeResponse =
+    call {
+        client.post("$base/v1/tokenize") {
+          contentType(ContentType.Application.Json)
+          setBody(TokenizeRequest(language = language, text = text))
+        }
+      }
+      .decode()
+
+  /** The languages the server can tokenize, with the tokenizer id each answer will carry. */
+  suspend fun tokenizers(): List<TokenizerDto> =
+    call { client.get("$base/v1/tokenizers") }.decode<TokenizersResponse>().tokenizers
+
+  /** Whether the server answers and has loaded its tokenizers. Never throws, except to cancel. */
+  suspend fun ready(): Boolean =
+    try {
+      client.get("$base/ready").status == HttpStatusCode.OK
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      false
+    }
+
+  private suspend fun call(request: suspend () -> HttpResponse): HttpResponse {
+    val response =
+      try {
+        request()
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        // Offline, DNS, TLS, timeouts: nothing the request could change.
+        throw ApiUnavailableException("Mon's server can't be reached", e)
+      }
+    val status = response.status
+    return when {
+      status.isSuccess() -> response
+      status.value in RETRYABLE || status.value >= 500 ->
+        throw ApiUnavailableException("Mon's server answered ${status.value}; try again later")
+      else -> throw ApiRequestException(status.value, "Mon's server refused the request")
+    }
+  }
+
+  private suspend inline fun <reified T> HttpResponse.decode(): T =
+    try {
+      body()
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      throw ApiRequestException(status.value, "Unexpected answer from Mon's server", e)
+    }
+
+  companion object {
+    /** `maxLength` of `TokenizeRequest.text` in the contract; a test checks they agree. */
+    const val MAX_TEXT_CHARS = 50_000
+
+    // Timeout, rate limit; 5xx includes 503 (starting or at capacity).
+    private val RETRYABLE = setOf(408, 429)
+  }
+}
+
+/** Builds the API on [engine], e.g. OkHttp in the app or a MockEngine in tests. */
+fun createMonApi(engine: HttpClientEngine, baseUrl: String = MON_API_URL): MonApi =
+  MonApi(
+    HttpClient(engine) {
+      expectSuccess = false
+      install(ContentNegotiation) {
+        // Responses may gain fields (ADR 4); an older app ignores them.
+        json(Json { ignoreUnknownKeys = true })
+      }
+      install(HttpTimeout) {
+        connectTimeoutMillis = 10_000
+        socketTimeoutMillis = 30_000
+        requestTimeoutMillis = 60_000
+      }
+    },
+    baseUrl,
+  )
+
+/** The server can't answer right now (offline, overloaded, starting). Try again later. */
+class ApiUnavailableException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/** The server refused this request, or answered something the contract does not allow. */
+class ApiRequestException(val status: Int, message: String, cause: Throwable? = null) :
+  Exception("$message ($status)", cause)

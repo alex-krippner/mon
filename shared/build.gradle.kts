@@ -58,6 +58,7 @@ sourceSets {
         implementation(projects.core.tokenizer)
         implementation(projects.core.dictionary)
         implementation(projects.core.packs)
+        implementation(projects.core.network)
         implementation(projects.core.database)
         implementation(libs.kermit)
 
