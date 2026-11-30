@@ -60,3 +60,28 @@ modules =
     mon_server.tokenize.adapters.spacy
     mon_server.tokenize.adapters.http
     mon_server.tokenize.adapters.catalog
+
+[importlinter:contract:dictionary-layers]
+name = dictionary: adapters -> service -> ports -> domain
+type = layers
+containers = mon_server.dictionary
+layers =
+    adapters
+    service
+    ports
+    domain
+
+[importlinter:contract:dictionary-core-is-pure]
+name = dictionary: domain, ports and service use no framework or library
+type = forbidden
+source_modules =
+    mon_server.dictionary.domain
+    mon_server.dictionary.ports
+    mon_server.dictionary.service
+forbidden_modules =
+    fastapi
+    starlette
+    pydantic
+    sqlite3
+    mon_server.core
+    mon_server.main

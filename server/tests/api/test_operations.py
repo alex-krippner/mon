@@ -9,6 +9,8 @@ from fastapi.testclient import TestClient
 
 from mon_server.core.config import Settings
 from mon_server.core.limits import RateLimiter
+from mon_server.dictionary.adapters.catalog import StaticDictionaryCatalog
+from mon_server.dictionary.service import LookupService
 from mon_server.main import Services, create_app
 from mon_server.tokenize.adapters.catalog import StaticCatalog
 from mon_server.tokenize.service import TokenizeService
@@ -16,10 +18,11 @@ from tests.conftest import wait_ready
 from tests.fakes import FakeTokenizer
 
 
-def fake_services(*tokenizers):
+def fake_services(*tokenizers, dictionaries=()):
     def build(_: Settings) -> Services:
         return Services(
-            tokenize=TokenizeService(StaticCatalog(tokenizers or [FakeTokenizer("de")]))
+            tokenize=TokenizeService(StaticCatalog(tokenizers or [FakeTokenizer("de")])),
+            lookup=LookupService(StaticDictionaryCatalog(dictionaries)),
         )
 
     return build
