@@ -31,7 +31,10 @@ dictionaries are identical, so the token fixtures only watch the engines.
 - `mon-data` releases that the lock file points to must not be deleted (`docs/publishing.md`).
 - A rebuild needs GitHub to be reachable; a running or already built image does not.
 - The Sudachi version moves with the app. SudachiDict 20261015+ uses the V1 format that the app's
-  Sudachi 0.7.5 can't read, so both stay on 20260428 until the app moves to Sudachi 0.8.x.
+  Sudachi 0.7.5 can't read, so both stay on 20260428 until the app moves to Sudachi 0.8.x. The
+  same split exists in Python: SudachiPy 0.7 reads only V1 ("Invalid description: V0 version"), so
+  the server pins SudachiPy 0.6.x. Upgrading means: a V1 pack in `mon-data`, Sudachi 0.8.x in the
+  app, SudachiPy 0.7 on the server, new fixtures, in one change.
 - JMdict's licence asks for current data, so the lock file follows each JMdict release.
 
 ## Revisit when
