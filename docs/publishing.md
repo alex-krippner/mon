@@ -19,9 +19,10 @@ every source.
   app release, `mon-data` is also the development repository: a release that the latest catalog no
   longer references can be deleted (`gh release delete <tag> --cleanup-tag -y`), and a release can
   be rewritten in place with `gh release upload <tag> <files> --clobber`. From the first app
-  release on, never delete or rewrite any release: shipped apps hold the URLs. During development
-  `mon-data` keeps one release per source: delete a source's previous release after publishing its
-  new one (the last step of each publishing section below).
+  release on, never delete or rewrite any release: shipped apps hold the URLs.
+- The server pins its packs by URL and SHA-256 in `server/data.lock.json` (ADR 3), so a release
+  the server's lock file points to must not be deleted or rewritten either, even before the first
+  app release. Check the lock file before deleting a release.
 - Rewriting a pack under the same version does not update installed copies: remove and reinstall
   the pack, or delete its folder.
 - Every release marked latest must contain `catalog.json`, or the app gets a 404.
@@ -64,10 +65,15 @@ The licence requires keeping the data current, so do this regularly, at least mo
    … --latest`), which uploads every `.db.gz` and the `catalog.json`. Do this before converting
    another source: the merge reads the *published* catalog, so two conversions without a release in
    between lose the first one's packs.
-4. Until the first app release, delete the previous JMdict release
-   (`gh release delete jmdict-<old dictDate> --repo alex-krippner/mon-data --cleanup-tag -y`). The
-   new catalog no longer points to it. Delete only the previous release of this source: the catalog
-   still points to other sources' archives in their own releases.
+4. Update the server: copy the new packs' `version`, `url` and `sha256` from the new
+   `catalog.json` into `server/data.lock.json`, regenerate the fixtures
+   (`uv run python scripts/make_fixtures.py` in `server/`), and open a PR. JMdict's licence asks for
+   current data, so do it with every JMdict update.
+5. Keep the previous release until the server no longer points to it. Only then, and only before
+   the first app release, it may be deleted
+   (`gh release delete jmdict-<old dictDate> --repo alex-krippner/mon-data --cleanup-tag -y`).
+   Delete only the previous release of this source: the catalog still points to other sources'
+   archives in their own releases.
 
 ## Publishing the Sudachi dictionary
 
@@ -82,9 +88,10 @@ Only when a new SudachiDict release is wanted.
    create it as for JMdict, before converting another source.
 3. The attribution text is `ATTRIBUTION` in `SudachiSource.kt`; check it against the LEGAL file of
    the SudachiDict release.
-4. Until the first app release, delete the previous Sudachi release
-   (`gh release delete sudachi-<old version> --repo alex-krippner/mon-data --cleanup-tag -y`),
-   under the same rule as for JMdict: only this source's previous release.
+4. Update the server as for JMdict (`server/data.lock.json`, fixtures, PR). The app and the
+   server must use the same Sudachi dictionary, or their tokens differ (ADR 3).
+5. Keep the previous release under the same rule as for JMdict: delete it only when neither the
+   catalog nor `server/data.lock.json` points to it, and only before the first app release.
 
 The format is `sudachi-system`, schema 1. A different Sudachi library version that can't read the
 file needs a new `schema`, so that older apps hide the pack.
