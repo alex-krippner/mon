@@ -53,3 +53,69 @@ jobs:
           name: reports
           path: '**/build/reports/'
           if-no-files-found: ignore
+
+  # The Python server (server/): lint, architecture rules, tests against the real packs, the
+  # published contract, and the image's startup time. Deploying stays manual in M1 (fly deploy).
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: server/uv.lock
+
+      - name: Install
+        run: uv sync --frozen
+
+      # The packs pinned in data.lock.json (~110 MB download), cached until the lock file changes.
+      - uses: actions/cache@v4
+        with:
+          path: server/data
+          key: packs-${{ hashFiles('server/data.lock.json') }}
+
+      - name: Fetch packs
+        run: uv run python scripts/fetch_packs.py
+
+      - name: Format and lint
+        run: uv run ruff format --check . && uv run ruff check .
+
+      - name: Architecture rules
+        run: uv run lint-imports
+
+      - name: Tests
+        run: uv run pytest -q
+
+      # The committed contract must match the code: a DTO change is a contract change.
+      - name: Contract drift
+        run: |
+          uv run python scripts/export_openapi.py
+          uv run python scripts/make_fixtures.py
+          git diff --exit-code -- ../contract
+
+      - name: Build image
+        run: docker build -t mon-server .
+
+      # Elasticity depends on start-up time: a new machine must be ready quickly.
+      - name: Startup time
+        run: |
+          docker run -d --name mon -p 8080:8080 mon-server
+          start=$(date +%s.%N)
+          for i in $(seq 1 150); do
+            if curl -sf localhost:8080/ready > /dev/null; then
+              elapsed=$(echo "$(date +%s.%N) - $start" | bc)
+              echo "ready after ${elapsed}s"
+              curl -sf -X POST localhost:8080/v1/tokenize -H 'content-type: application/json' \
+                -d '{"language":"ja","text":"猫が好き"}' > /dev/null
+              if (( $(echo "$elapsed > 15" | bc) )); then echo "slower than 15 s"; exit 1; fi
+              exit 0
+            fi
+            sleep 0.1
+          done
+          docker logs mon
+          exit 1
