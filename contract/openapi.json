@@ -28,6 +28,37 @@
         "title": "AccountDto",
         "type": "object"
       },
+      "AppliedDto": {
+        "properties": {
+          "collection": {
+            "$ref": "#/components/schemas/Collection"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "collection",
+          "id",
+          "version"
+        ],
+        "title": "AppliedDto",
+        "type": "object"
+      },
+      "Collection": {
+        "enum": [
+          "readings",
+          "savedWords",
+          "reviewLogs"
+        ],
+        "title": "Collection",
+        "type": "string"
+      },
       "DictionariesResponse": {
         "properties": {
           "dictionaries": {
@@ -224,6 +255,145 @@
         "title": "Problem",
         "type": "object"
       },
+      "ReadingChange": {
+        "additionalProperties": false,
+        "properties": {
+          "baseVersion": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The record's version the device last saw; null if it never saw it",
+            "title": "Baseversion"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReadingData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deleted": {
+            "default": false,
+            "title": "Deleted",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "A UUID",
+            "pattern": "^[A-Za-z0-9-]{1,64}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "When the device made the change",
+            "minimum": 0.0,
+            "title": "Updatedat",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "baseVersion",
+          "updatedAt"
+        ],
+        "title": "ReadingChange",
+        "type": "object"
+      },
+      "ReadingData": {
+        "description": "A reading as text only: each device tokenizes it itself.",
+        "properties": {
+          "createdAt": {
+            "description": "Milliseconds since the epoch",
+            "minimum": 0.0,
+            "title": "Createdat",
+            "type": "integer"
+          },
+          "sourceLanguage": {
+            "pattern": "^[a-z]{2,3}$",
+            "title": "Sourcelanguage",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 2097152,
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 1000,
+            "title": "Title",
+            "type": "string"
+          },
+          "translation": {
+            "maxLength": 2097152,
+            "title": "Translation",
+            "type": "string"
+          },
+          "translationLanguage": {
+            "pattern": "^[a-z]{2,3}$",
+            "title": "Translationlanguage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "text",
+          "translation",
+          "sourceLanguage",
+          "translationLanguage",
+          "createdAt"
+        ],
+        "title": "ReadingData",
+        "type": "object"
+      },
+      "ReadingRecord": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReadingData"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when deleted"
+          },
+          "deleted": {
+            "title": "Deleted",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "integer"
+          },
+          "version": {
+            "description": "The record's version; send it back as baseVersion",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "updatedAt",
+          "deleted",
+          "data"
+        ],
+        "title": "ReadingRecord",
+        "type": "object"
+      },
       "RefreshRequest": {
         "additionalProperties": false,
         "properties": {
@@ -238,6 +408,341 @@
           "refreshToken"
         ],
         "title": "RefreshRequest",
+        "type": "object"
+      },
+      "ReviewLogChange": {
+        "additionalProperties": false,
+        "properties": {
+          "baseVersion": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The record's version the device last saw; null if it never saw it",
+            "title": "Baseversion"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewLogData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deleted": {
+            "default": false,
+            "title": "Deleted",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "A UUID",
+            "pattern": "^[A-Za-z0-9-]{1,64}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "When the device made the change",
+            "minimum": 0.0,
+            "title": "Updatedat",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "baseVersion",
+          "updatedAt"
+        ],
+        "title": "ReviewLogChange",
+        "type": "object"
+      },
+      "ReviewLogData": {
+        "description": "One review of a saved word. Logs are never edited (ADR 11).",
+        "properties": {
+          "durationMs": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Durationms"
+          },
+          "rating": {
+            "description": "1 Again, 2 Hard, 3 Good, 4 Easy",
+            "maximum": 4.0,
+            "minimum": 1.0,
+            "title": "Rating",
+            "type": "integer"
+          },
+          "reviewedAt": {
+            "description": "Milliseconds since the epoch",
+            "minimum": 0.0,
+            "title": "Reviewedat",
+            "type": "integer"
+          },
+          "wordId": {
+            "description": "A UUID",
+            "pattern": "^[A-Za-z0-9-]{1,64}$",
+            "title": "Wordid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "wordId",
+          "rating",
+          "reviewedAt"
+        ],
+        "title": "ReviewLogData",
+        "type": "object"
+      },
+      "ReviewLogRecord": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewLogData"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when deleted"
+          },
+          "deleted": {
+            "title": "Deleted",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "integer"
+          },
+          "version": {
+            "description": "The record's version; send it back as baseVersion",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "updatedAt",
+          "deleted",
+          "data"
+        ],
+        "title": "ReviewLogRecord",
+        "type": "object"
+      },
+      "SavedWordChange": {
+        "additionalProperties": false,
+        "properties": {
+          "baseVersion": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The record's version the device last saw; null if it never saw it",
+            "title": "Baseversion"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SavedWordData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deleted": {
+            "default": false,
+            "title": "Deleted",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "A UUID",
+            "pattern": "^[A-Za-z0-9-]{1,64}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "When the device made the change",
+            "minimum": 0.0,
+            "title": "Updatedat",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "baseVersion",
+          "updatedAt"
+        ],
+        "title": "SavedWordChange",
+        "type": "object"
+      },
+      "SavedWordData": {
+        "description": "A snapshot of a saved word: it shows without a dictionary.",
+        "properties": {
+          "dictionaryForm": {
+            "maxLength": 1000,
+            "title": "Dictionaryform",
+            "type": "string"
+          },
+          "gloss": {
+            "maxLength": 1000,
+            "title": "Gloss",
+            "type": "string"
+          },
+          "jlpt": {
+            "anyOf": [
+              {
+                "pattern": "^N[1-5]$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jlpt"
+          },
+          "jmdictSeq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jmdictseq"
+          },
+          "kana": {
+            "maxLength": 1000,
+            "title": "Kana",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "readingId": {
+            "description": "A UUID",
+            "pattern": "^[A-Za-z0-9-]{1,64}$",
+            "title": "Readingid",
+            "type": "string"
+          },
+          "savedAt": {
+            "description": "Milliseconds since the epoch",
+            "minimum": 0.0,
+            "title": "Savedat",
+            "type": "integer"
+          },
+          "sentenceText": {
+            "maxLength": 10000,
+            "title": "Sentencetext",
+            "type": "string"
+          },
+          "surface": {
+            "maxLength": 1000,
+            "title": "Surface",
+            "type": "string"
+          },
+          "textOffset": {
+            "minimum": 0.0,
+            "title": "Textoffset",
+            "type": "integer"
+          },
+          "wordEnd": {
+            "minimum": 0.0,
+            "title": "Wordend",
+            "type": "integer"
+          },
+          "wordStart": {
+            "minimum": 0.0,
+            "title": "Wordstart",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "readingId",
+          "dictionaryForm",
+          "surface",
+          "kana",
+          "gloss",
+          "sentenceText",
+          "wordStart",
+          "wordEnd",
+          "textOffset",
+          "savedAt"
+        ],
+        "title": "SavedWordData",
+        "type": "object"
+      },
+      "SavedWordRecord": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SavedWordData"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when deleted"
+          },
+          "deleted": {
+            "title": "Deleted",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "integer"
+          },
+          "version": {
+            "description": "The record's version; send it back as baseVersion",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "updatedAt",
+          "deleted",
+          "data"
+        ],
+        "title": "SavedWordRecord",
         "type": "object"
       },
       "SenseDto": {
@@ -321,6 +826,104 @@
           "attribution"
         ],
         "title": "SourceDto",
+        "type": "object"
+      },
+      "SyncRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "description": "The cursor of the last answer; 0 the first time",
+            "minimum": 0.0,
+            "title": "Cursor",
+            "type": "integer"
+          },
+          "deviceId": {
+            "description": "A UUID the device made once, at install",
+            "pattern": "^[A-Za-z0-9-]{1,64}$",
+            "title": "Deviceid",
+            "type": "string"
+          },
+          "readings": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingChange"
+            },
+            "title": "Readings",
+            "type": "array"
+          },
+          "reviewLogs": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewLogChange"
+            },
+            "title": "Reviewlogs",
+            "type": "array"
+          },
+          "savedWords": {
+            "items": {
+              "$ref": "#/components/schemas/SavedWordChange"
+            },
+            "title": "Savedwords",
+            "type": "array"
+          }
+        },
+        "required": [
+          "deviceId",
+          "cursor"
+        ],
+        "title": "SyncRequest",
+        "type": "object"
+      },
+      "SyncResponse": {
+        "properties": {
+          "applied": {
+            "description": "The pushed changes the server kept",
+            "items": {
+              "$ref": "#/components/schemas/AppliedDto"
+            },
+            "title": "Applied",
+            "type": "array"
+          },
+          "cursor": {
+            "description": "Send it with the next sync",
+            "title": "Cursor",
+            "type": "integer"
+          },
+          "hasMore": {
+            "description": "More changes wait: sync again at once",
+            "title": "Hasmore",
+            "type": "boolean"
+          },
+          "readings": {
+            "description": "Changed by other devices, or the server's copy of a rejected change",
+            "items": {
+              "$ref": "#/components/schemas/ReadingRecord"
+            },
+            "title": "Readings",
+            "type": "array"
+          },
+          "reviewLogs": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewLogRecord"
+            },
+            "title": "Reviewlogs",
+            "type": "array"
+          },
+          "savedWords": {
+            "items": {
+              "$ref": "#/components/schemas/SavedWordRecord"
+            },
+            "title": "Savedwords",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cursor",
+          "hasMore",
+          "applied",
+          "readings",
+          "savedWords",
+          "reviewLogs"
+        ],
+        "title": "SyncResponse",
         "type": "object"
       },
       "TokenDto": {
@@ -943,6 +1546,93 @@
         "summary": "Lookup",
         "tags": [
           "dictionary"
+        ]
+      }
+    },
+    "/v1/sync": {
+      "post": {
+        "description": "Pushes the device's changes and pulls everyone else's since `cursor`. Keep calling while\n`hasMore` is true. Conflicts are resolved by the server (last write wins, ADR 10).",
+        "operationId": "sync",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthenticated: refresh the access token, or sign in again"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too many requests; retry after Retry-After seconds"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not ready or at capacity; retry after Retry-After seconds"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Sync",
+        "tags": [
+          "sync"
         ]
       }
     },
