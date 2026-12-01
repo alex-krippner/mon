@@ -31,6 +31,7 @@ import com.akrippner.mon.core.designsystem.component.BottomNavBar
 import com.akrippner.mon.core.designsystem.icon.Icon
 import com.akrippner.mon.core.designsystem.icon.IconId
 import com.akrippner.mon.core.designsystem.isKeyboardOpen
+import com.akrippner.mon.core.navigation.Account
 import com.akrippner.mon.core.navigation.AddReading
 import com.akrippner.mon.core.navigation.Dictionaries
 import com.akrippner.mon.core.navigation.DictionaryDetail
@@ -39,7 +40,11 @@ import com.akrippner.mon.core.navigation.MonNavConfiguration
 import com.akrippner.mon.core.navigation.MonNavKey
 import com.akrippner.mon.core.navigation.Reader
 import com.akrippner.mon.core.navigation.ReadingVocabulary
+import com.akrippner.mon.core.navigation.Review
 import com.akrippner.mon.core.navigation.Vocabulary
+import com.akrippner.mon.feature.account.AccountEffect
+import com.akrippner.mon.feature.account.AccountScreen
+import com.akrippner.mon.feature.account.AccountViewModel
 import com.akrippner.mon.feature.addreading.AddReadingEffect
 import com.akrippner.mon.feature.addreading.AddReadingIntent
 import com.akrippner.mon.feature.addreading.AddReadingScreen
@@ -57,6 +62,9 @@ import com.akrippner.mon.feature.reader.ReaderEffect
 import com.akrippner.mon.feature.reader.ReaderScreen
 import com.akrippner.mon.feature.reader.ReaderViewModel
 import com.akrippner.mon.feature.reader.showReaderEffect
+import com.akrippner.mon.feature.review.ReviewEffect
+import com.akrippner.mon.feature.review.ReviewScreen
+import com.akrippner.mon.feature.review.ReviewViewModel
 import com.akrippner.mon.feature.vocabulary.VocabularyEffect
 import com.akrippner.mon.feature.vocabulary.VocabularyScreen
 import com.akrippner.mon.feature.vocabulary.VocabularyViewModel
@@ -191,6 +199,7 @@ private fun monEntryProvider(
           when (effect) {
             is LibraryEffect.OpenReader -> navigator.navigateTo(Reader(effect.readingId))
             LibraryEffect.OpenAddReading -> navigator.navigateTo(AddReading)
+            LibraryEffect.OpenAccount -> navigator.navigateTo(Account)
           }
         }
       }
@@ -254,6 +263,30 @@ private fun monEntryProvider(
       val viewModel = koinViewModel<VocabularyViewModel> { parametersOf(key.readingId) }
       VocabularyEntry(viewModel, navigator, close = key)
     }
+    entry<Account>(clazzContentKey = { tabContentKey(tab, it) }) {
+      val viewModel = koinViewModel<AccountViewModel>()
+      val state by viewModel.state.collectAsStateWithLifecycle()
+      LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+          when (effect) {
+            AccountEffect.Close -> navigator.close(Account)
+          }
+        }
+      }
+      AccountScreen(state = state, onIntent = viewModel::onIntent)
+    }
+    entry<Review>(clazzContentKey = { tabContentKey(tab, it) }) {
+      val viewModel = koinViewModel<ReviewViewModel>()
+      val state by viewModel.state.collectAsStateWithLifecycle()
+      LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+          when (effect) {
+            ReviewEffect.Close -> navigator.close(Review)
+          }
+        }
+      }
+      ReviewScreen(state = state, onIntent = viewModel::onIntent)
+    }
     entry<Reader>(clazzContentKey = { tabContentKey(tab, it) }) { key ->
       val viewModel =
         koinViewModel<ReaderViewModel> { parametersOf(key.readingId, key.focusWordId) }
@@ -295,6 +328,7 @@ private fun VocabularyEntry(
     viewModel.effects.collect { effect ->
       when (effect) {
         VocabularyEffect.Close -> if (close != null) navigator.close(close) else navigator.back()
+        VocabularyEffect.OpenReview -> navigator.navigateTo(Review)
         is VocabularyEffect.OpenReadingVocabulary ->
           navigator.navigateTo(ReadingVocabulary(effect.readingId))
         // Always opens a new reader on top, so back returns to this list as it was.

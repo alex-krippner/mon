@@ -20,6 +20,8 @@ val MonNavConfiguration = SavedStateConfiguration {
       subclass(Reader::class)
       subclass(Vocabulary::class)
       subclass(ReadingVocabulary::class)
+      subclass(Account::class)
+      subclass(Review::class)
     }
   }
 }

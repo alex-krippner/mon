@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.akrippner.mon.core.designsystem.component.Button
+import com.akrippner.mon.core.designsystem.component.ButtonSize
 import com.akrippner.mon.core.designsystem.component.JlptFilterRow
 import com.akrippner.mon.core.designsystem.component.MonSearchBar
 import com.akrippner.mon.core.designsystem.component.MonSnackbarHost
@@ -43,6 +45,7 @@ import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_group
 import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_more_from
 import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_no_matches
 import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_note_marker
+import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_review
 import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_search_placeholder
 import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_see_all
 import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_snackbar_removed
@@ -100,6 +103,16 @@ fun VocabularyScreen(
     navigationIcon = if (state.forOneReading) Icon.Core.ChevronLeft else null,
     navigationDescription = stringResource(Res.string.vocabulary_back),
     onNavigationClick = { onIntent(VocabularyIntent.Back) },
+    topBarActions = {
+      // Review covers every saved word, so it is on the tab only.
+      if (!state.forOneReading && state.totalWords > 0) {
+        Button(
+          label = stringResource(Res.string.vocabulary_review),
+          onClick = { onIntent(VocabularyIntent.Review) },
+          size = ButtonSize.Small,
+        )
+      }
+    },
     snackbarHost = { MonSnackbarHost(snackbarHostState) },
   ) {
     Box(modifier = Modifier.fillMaxSize()) {
