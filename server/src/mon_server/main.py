@@ -16,12 +16,24 @@ import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from datetime import timedelta
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import Engine
+from sqlalchemy import exc as sqlalchemy_errors
 
+from mon_server.accounts.adapters import http as accounts_http
+from mon_server.accounts.adapters.google import GoogleIdTokenVerifier
+from mon_server.accounts.adapters.postgres import PostgresAccounts, PostgresRefreshTokens
+from mon_server.accounts.adapters.tokens import JwtAccessTokens
+from mon_server.accounts.domain import InvalidAccessToken
+from mon_server.accounts.ports import IdentityVerifier
+from mon_server.accounts.service import AccountService
 from mon_server.core import health, metrics, problems
 from mon_server.core import logging as json_logging
+from mon_server.core.auth import Authenticator, Unauthenticated
 from mon_server.core.config import Settings
 from mon_server.core.health import Lifecycle
 from mon_server.core.limits import BodySizeLimit, InFlightLimit, RateLimit, RateLimiter
@@ -34,6 +46,7 @@ from mon_server.dictionary.adapters.sqlite_jmdict import SqliteJmdictRepository
 from mon_server.dictionary.domain import Source
 from mon_server.dictionary.ports import DictionaryRepository
 from mon_server.dictionary.service import LookupService
+from mon_server.postgres.engine import create_database_engine
 from mon_server.tokenize.adapters import http as tokenize_http
 from mon_server.tokenize.adapters.catalog import StaticCatalog
 from mon_server.tokenize.adapters.spacy import SpacyTokenizer
@@ -66,16 +79,78 @@ def build_dictionaries(settings: Settings) -> list[DictionaryRepository]:
     ]
 
 
+def build_account_service(settings: Settings, engine: Engine) -> AccountService:
+    if not settings.jwt_secret:
+        raise ValueError("MON_JWT_SECRET is required when MON_DATABASE_URL is set")
+    verifiers: list[IdentityVerifier] = []
+    if settings.google_client_ids:
+        verifiers.append(GoogleIdTokenVerifier(settings.google_client_ids))
+    return AccountService(
+        verifiers=verifiers,
+        accounts=PostgresAccounts(engine),
+        refresh_tokens=PostgresRefreshTokens(engine),
+        access_tokens=JwtAccessTokens(
+            settings.jwt_secret,
+            settings.jwt_previous_secrets,
+            timedelta(minutes=settings.access_token_minutes),
+        ),
+        refresh_lifetime=timedelta(days=settings.refresh_token_days),
+    )
+
+
+def _noop() -> None:
+    pass
+
+
 @dataclass(frozen=True)
 class Services:
     tokenize: TokenizeService
     lookup: LookupService
+    # None without a database: their routes answer 503 not-configured (ADR 6).
+    accounts: AccountService | None = None
+    close: Callable[[], None] = _noop
 
 
 def build_services(settings: Settings) -> Services:
+    accounts = None
+    close = _noop
+    if settings.database_url:
+        # Lazy: no connection is made here, so a database outage never delays readiness.
+        engine = create_database_engine(settings.database_url, settings.database_pool_size)
+        accounts = build_account_service(settings, engine)
+        close = engine.dispose
     return Services(
         tokenize=TokenizeService(StaticCatalog(build_tokenizers(settings))),
         lookup=LookupService(StaticDictionaryCatalog(build_dictionaries(settings))),
+        accounts=accounts,
+        close=close,
+    )
+
+
+def authenticator(accounts: AccountService) -> Authenticator:
+    def authenticate(token: str) -> str:
+        try:
+            return accounts.authenticate(token)
+        except InvalidAccessToken:
+            raise Unauthenticated from None
+
+    return authenticate
+
+
+# A database that can't be reached (down, restarting, pool exhausted) means "try again later" for
+# accounts and sync; nothing else touches it.
+DATABASE_UNAVAILABLE: tuple[type[Exception], ...] = (
+    sqlalchemy_errors.OperationalError,
+    sqlalchemy_errors.InterfaceError,
+    sqlalchemy_errors.TimeoutError,
+)
+
+
+async def _database_unavailable(_: Request, error: Exception) -> JSONResponse:
+    log.warning("database unavailable", extra={"fields": {"error": type(error).__name__}})
+    return problems.problem_response(
+        problems.Problem(type="database-unavailable", title="Try again later", status=503),
+        {"Retry-After": "30"},
     )
 
 
@@ -104,6 +179,10 @@ def create_app(
             return
         app.state.tokenize_service = built.tokenize
         app.state.lookup_service = built.lookup
+        app.state.account_service = built.accounts
+        if built.accounts is not None:
+            app.state.authenticate = authenticator(built.accounts)
+        app.state.close_services = built.close
         seconds = time.perf_counter() - start
         app_metrics.startup_seconds.set(seconds)
         app_metrics.ready.set(1)
@@ -117,11 +196,12 @@ def create_app(
             yield
         finally:
             task.cancel()
+            getattr(app.state, "close_services", _noop)()
 
     app = FastAPI(
         title="Mon API",
         version="1",
-        summary="Tokenizing and dictionary lookups for language learners",
+        summary="Tokenizing, dictionary lookups and sync for language learners",
         lifespan=lifespan,
         docs_url="/docs",
         redoc_url=None,
@@ -131,10 +211,13 @@ def create_app(
     app.state.metrics = app_metrics
 
     problems.install(app)
+    for error in DATABASE_UNAVAILABLE:
+        app.add_exception_handler(error, _database_unavailable)
     app.include_router(health.router)
     app.include_router(metrics.router)
     app.include_router(tokenize_http.router)
     app.include_router(dictionary_http.router)
+    app.include_router(accounts_http.router)
 
     # Added inside out: the last one added is the outermost.
     app.add_middleware(GZipMiddleware, minimum_size=1024)

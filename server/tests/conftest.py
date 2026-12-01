@@ -16,7 +16,11 @@ def has_packs() -> bool:
 
 
 def pytest_collection_modifyitems(config, items):
-    """Tests that load the real packs are skipped, loudly, when they were not fetched."""
+    """Tests in tests/postgres/ are marked `postgres`. Tests that load the real packs are skipped,
+    loudly, when they were not fetched."""
+    for item in items:
+        if item.path.parent.name == "postgres":
+            item.add_marker(pytest.mark.postgres)
     if has_packs():
         return
     skip = pytest.mark.skip(reason="packs missing: run uv run python scripts/fetch_packs.py")
