@@ -38,6 +38,7 @@
             "type": "string"
           },
           "version": {
+            "format": "int64",
             "title": "Version",
             "type": "integer"
           }
@@ -261,6 +262,7 @@
           "baseVersion": {
             "anyOf": [
               {
+                "format": "int64",
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -294,6 +296,7 @@
           },
           "updatedAt": {
             "description": "When the device made the change",
+            "format": "int64",
             "minimum": 0.0,
             "title": "Updatedat",
             "type": "integer"
@@ -312,6 +315,7 @@
         "properties": {
           "createdAt": {
             "description": "Milliseconds since the epoch",
+            "format": "int64",
             "minimum": 0.0,
             "title": "Createdat",
             "type": "integer"
@@ -375,11 +379,13 @@
             "type": "string"
           },
           "updatedAt": {
+            "format": "int64",
             "title": "Updatedat",
             "type": "integer"
           },
           "version": {
             "description": "The record's version; send it back as baseVersion",
+            "format": "int64",
             "title": "Version",
             "type": "integer"
           }
@@ -416,6 +422,7 @@
           "baseVersion": {
             "anyOf": [
               {
+                "format": "int64",
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -449,6 +456,7 @@
           },
           "updatedAt": {
             "description": "When the device made the change",
+            "format": "int64",
             "minimum": 0.0,
             "title": "Updatedat",
             "type": "integer"
@@ -468,6 +476,7 @@
           "durationMs": {
             "anyOf": [
               {
+                "format": "int64",
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -486,6 +495,7 @@
           },
           "reviewedAt": {
             "description": "Milliseconds since the epoch",
+            "format": "int64",
             "minimum": 0.0,
             "title": "Reviewedat",
             "type": "integer"
@@ -527,11 +537,13 @@
             "type": "string"
           },
           "updatedAt": {
+            "format": "int64",
             "title": "Updatedat",
             "type": "integer"
           },
           "version": {
             "description": "The record's version; send it back as baseVersion",
+            "format": "int64",
             "title": "Version",
             "type": "integer"
           }
@@ -552,6 +564,7 @@
           "baseVersion": {
             "anyOf": [
               {
+                "format": "int64",
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -585,6 +598,7 @@
           },
           "updatedAt": {
             "description": "When the device made the change",
+            "format": "int64",
             "minimum": 0.0,
             "title": "Updatedat",
             "type": "integer"
@@ -626,6 +640,7 @@
           "jmdictSeq": {
             "anyOf": [
               {
+                "format": "int64",
                 "type": "integer"
               },
               {
@@ -659,6 +674,7 @@
           },
           "savedAt": {
             "description": "Milliseconds since the epoch",
+            "format": "int64",
             "minimum": 0.0,
             "title": "Savedat",
             "type": "integer"
@@ -726,11 +742,13 @@
             "type": "string"
           },
           "updatedAt": {
+            "format": "int64",
             "title": "Updatedat",
             "type": "integer"
           },
           "version": {
             "description": "The record's version; send it back as baseVersion",
+            "format": "int64",
             "title": "Version",
             "type": "integer"
           }
@@ -833,6 +851,7 @@
         "properties": {
           "cursor": {
             "description": "The cursor of the last answer; 0 the first time",
+            "format": "int64",
             "minimum": 0.0,
             "title": "Cursor",
             "type": "integer"
@@ -884,6 +903,7 @@
           },
           "cursor": {
             "description": "Send it with the next sync",
+            "format": "int64",
             "title": "Cursor",
             "type": "integer"
           },

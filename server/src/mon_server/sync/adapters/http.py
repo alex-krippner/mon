@@ -34,7 +34,9 @@ def sync_service(request: Request) -> SyncService:
 
 Service = Annotated[SyncService, Depends(sync_service)]
 RecordId = Annotated[str, Field(pattern=r"^[A-Za-z0-9-]{1,64}$", description="A UUID")]
-Millis = Annotated[int, Field(ge=0, description="Milliseconds since the epoch")]
+# int64, so generated clients use a 64-bit type: milliseconds and versions outgrow 32 bits.
+Int64 = Annotated[int, Field(json_schema_extra={"format": "int64"})]
+Millis = Annotated[Int64, Field(ge=0, description="Milliseconds since the epoch")]
 Short = Annotated[str, Field(max_length=MAX_SHORT_CHARS)]
 LanguageTag = Annotated[str, Field(pattern=r"^[a-z]{2,3}$")]
 
@@ -68,7 +70,7 @@ class SavedWordData(CamelModel):
     kana: Short
     gloss: Short
     jlpt: str | None = Field(default=None, pattern=r"^N[1-5]$")
-    jmdict_seq: int | None = None
+    jmdict_seq: Int64 | None = None
     sentence_text: str = Field(max_length=10_000)
     word_start: int = Field(ge=0)
     word_end: int = Field(ge=0)
@@ -83,12 +85,12 @@ class ReviewLogData(CamelModel):
     word_id: RecordId
     rating: int = Field(ge=1, le=4, description="1 Again, 2 Hard, 3 Good, 4 Easy")
     reviewed_at: Millis
-    duration_ms: int | None = Field(default=None, ge=0)
+    duration_ms: Int64 | None = Field(default=None, ge=0)
 
 
 class _Change(CamelRequest):
     id: RecordId
-    base_version: int | None = Field(
+    base_version: Int64 | None = Field(
         ge=0, description="The record's version the device last saw; null if it never saw it"
     )
     updated_at: Millis = Field(description="When the device made the change")
@@ -115,8 +117,8 @@ class ReviewLogChange(_Change):
 
 class _Record(CamelModel):
     id: str
-    version: int = Field(description="The record's version; send it back as baseVersion")
-    updated_at: int
+    version: Int64 = Field(description="The record's version; send it back as baseVersion")
+    updated_at: Int64
     deleted: bool
     data: Any = None
 
@@ -137,7 +139,7 @@ class SyncRequest(CamelRequest):
     device_id: str = Field(
         pattern=r"^[A-Za-z0-9-]{1,64}$", description="A UUID the device made once, at install"
     )
-    cursor: int = Field(ge=0, description="The cursor of the last answer; 0 the first time")
+    cursor: Int64 = Field(ge=0, description="The cursor of the last answer; 0 the first time")
     readings: list[ReadingChange] = Field(default_factory=list)
     saved_words: list[SavedWordChange] = Field(default_factory=list)
     review_logs: list[ReviewLogChange] = Field(default_factory=list)
@@ -152,11 +154,11 @@ class SyncRequest(CamelRequest):
 class AppliedDto(CamelModel):
     collection: Collection
     id: str
-    version: int
+    version: Int64
 
 
 class SyncResponse(CamelModel):
-    cursor: int = Field(description="Send it with the next sync")
+    cursor: Int64 = Field(description="Send it with the next sync")
     has_more: bool = Field(description="More changes wait: sync again at once")
     applied: list[AppliedDto] = Field(description="The pushed changes the server kept")
     readings: list[ReadingRecord] = Field(

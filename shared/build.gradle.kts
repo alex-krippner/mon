@@ -52,6 +52,8 @@ sourceSets {
         implementation(projects.feature.dictionaries)
         implementation(projects.feature.reader)
         implementation(projects.feature.vocabulary)
+        implementation(projects.core.account)
+        implementation(projects.core.sync)
         implementation(projects.core.data)
         implementation(projects.core.ui)
         implementation(projects.core.designsystem)

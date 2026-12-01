@@ -1,6 +1,7 @@
 package com.akrippner.mon
 
 import co.touchlab.kermit.Logger
+import com.akrippner.mon.core.account.di.accountModule
 import com.akrippner.mon.core.data.di.dataModule
 import com.akrippner.mon.core.database.di.databaseModule
 import com.akrippner.mon.core.dictionary.di.dictionaryModule
@@ -8,6 +9,9 @@ import com.akrippner.mon.core.domain.di.domainModule
 import com.akrippner.mon.core.domain.usecase.PendingTokenization
 import com.akrippner.mon.core.network.di.networkModule
 import com.akrippner.mon.core.packs.di.packsModule
+import com.akrippner.mon.core.sync.SyncScheduler
+import com.akrippner.mon.core.sync.di.ReadingsArrived
+import com.akrippner.mon.core.sync.di.syncModule
 import com.akrippner.mon.core.tokenizer.di.tokenizerModule
 import com.akrippner.mon.feature.addreading.di.addReadingModule
 import com.akrippner.mon.feature.dictionaries.di.dictionariesModule
@@ -21,6 +25,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
+import org.koin.dsl.module
 
 fun initKoin(appDeclaration: KoinApplication.() -> Unit = {}) {
   val koin =
@@ -39,6 +44,12 @@ fun initKoin(appDeclaration: KoinApplication.() -> Unit = {}) {
           dictionaryModule,
           packsModule,
           networkModule,
+          accountModule,
+          syncModule,
+          // Readings pulled by sync arrive without tokens (ADR 10).
+          module {
+            single<() -> Unit>(ReadingsArrived) { { get<PendingTokenization>().request() } }
+          },
         )
       }
       .koin
@@ -56,6 +67,16 @@ fun initKoin(appDeclaration: KoinApplication.() -> Unit = {}) {
     } catch (e: Exception) {
       // The app works without background tokenization: readings stay pending until the next start.
       Logger.withTag("Koin").e(e) { "Could not start the pending tokenization" }
+    }
+  }
+  // Background sync (ADR 10): does nothing until the user signs in.
+  scope.launch {
+    try {
+      koin.get<SyncScheduler>().start(scope)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Logger.withTag("Koin").e(e) { "Could not start background sync" }
     }
   }
 }
