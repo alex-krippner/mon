@@ -44,6 +44,10 @@ and dictionary system is in `docs/dictionary-architecture.md`. Read them when a 
 - `:core:database` — Room database and DAOs, with KSP codegen.
 - `:core:tokenizer` — `Tokenizer`, `TokenizerProvider`, the Sudachi pack, and the server's
   tokenizers (`RemoteTokenizerProvider`); `CompositeTokenizerProvider` asks the pack first.
+- `:core:account` — `AccountManager`: the session with Mon's server (Google sign-in, token
+  refresh, `SessionStore`).
+- `:core:sync` — `SyncEngine`, `SyncScheduler` (WorkManager / desktop loop), `AccountSync`. How
+  sync works: `docs/sync.md`.
 - `:core:network` — `MonApi`, the client of Mon's server. Its models are generated from
   `contract/openapi.json` at build time (openapi-generator, `generateApiModels`); never edit or
   commit them.
@@ -54,7 +58,7 @@ and dictionary system is in `docs/dictionary-architecture.md`. Read them when a 
 - `:core:navigation` — Navigation 3 keys (`MonNavKey`) and `MonNavConfiguration`.
 - `:core:arch` — `BaseViewModel<State, Intent, Effect>`.
 - `:feature:library`, `:feature:addreading`, `:feature:dictionaries`, `:feature:reader`,
-  `:feature:vocabulary` — one screen each (the reader also owns the look-up sheet's state; the sheet
+  `:feature:vocabulary`, `:feature:review`, `:feature:account` — one screen each (the reader also owns the look-up sheet's state; the sheet
   itself is in `:core:ui`; vocabulary has the tab and the list of one reading's saved words).
 - `:tools:pack-converter` — command-line tool (not in the app) that turns dictionary source files
   into packs and writes the catalog.
@@ -105,6 +109,9 @@ wires them. `uv run lint-imports` enforces it.
 - Packs are pinned in `server/data.lock.json`; never point it at "latest". SudachiPy stays on 0.6.x
   while the app uses Sudachi 0.7.5 (ADR 3).
 - Never log request bodies or looked-up words.
+- Accounts and sync keep their data in Postgres (`postgres/`, Alembic migrations). Tests marked
+  `postgres` need Docker (Testcontainers) or `MON_TEST_DATABASE_URL`; locally they skip, in CI
+  they must run. After changing the schema, add an Alembic revision; `test_migrations.py` checks it.
 
 Saved vocabulary:
 
@@ -119,6 +126,21 @@ Saved vocabulary:
   `VocabularyRepository`.
 - The look-up sheet offers Save and the note when the lookup found an entry or the word is already
   saved, so a saved word can be removed when the dictionary is gone (`ReaderSelection.canSave`).
+
+Sync (ADR 10, `docs/sync.md`):
+
+- Readings, saved words and review logs sync; tokens don't (a pulled reading is pending). Their
+  rows carry `updatedAt`, `deletedAt`, `syncVersion` and `dirty`: a local write sets `dirty` and
+  `updatedAt`, a delete leaves a tombstone, and every query for screens hides tombstones. A new
+  synced table needs the same columns and a collection on the server.
+- A saved word's id is derived from `(readingId, dictionaryForm)` (`savedWordId`). Synced tables
+  have no foreign keys between them; queries join, so orphans stay hidden.
+- Review logs are insert-only; the FSRS schedule (`Fsrs` in `:core:domain`) is replayed from them,
+  never stored.
+- Koin keeps a module's singletons in the module object: a test that runs two apps in one process
+  uses `newDataModule()`, not `dataModule`.
+- Google client ids are configuration: `-Pmon.googleServerClientId` (Android) and
+  `MON_GOOGLE_DESKTOP_CLIENT_ID`/`_SECRET` (desktop). Never commit them.
 
 Dependency injection is Koin. Every module registers its Koin module in `:shared` (`Koin.kt`,
 `initKoin`); new modules must be added there.

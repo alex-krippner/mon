@@ -18,7 +18,16 @@ docs: `/docs` on a running server. JSON is camelCase; errors are `application/pr
 | `GET /v1/tokenizers` | The languages it can tokenize, and the `tokenizerId` each answer carries (store it with the tokens). |
 | `GET /v1/dictionary/{term}?source=ja&gloss=en&surface=&reading=` | JMdict entries, best match first, each with its source's attribution (CC BY-SA 4.0, must be shown). |
 | `GET /v1/dictionaries` | The dictionaries and their language pairs. |
+| `POST /v1/auth/google` `{idToken}` | Signs in with a Google ID token; `{account, accessToken, accessTokenExpiresIn, refreshToken}` (ADR 9). |
+| `POST /v1/auth/refresh` `{refreshToken}` | New tokens; the refresh token is used up. Reusing an old one revokes the session. |
+| `POST /v1/auth/sign-out` `{refreshToken}` | Ends the session. |
+| `GET /v1/account`, `DELETE /v1/account` | The signed-in account (`Authorization: Bearer`); deleting removes everything synced to it. |
+| `POST /v1/sync` | Push changes and pull other devices' changes (ADR 10, [docs/sync.md](../docs/sync.md)). Body at most 16 MB. |
 | `GET /health`, `GET /ready`, `GET /metrics` | Liveness, readiness (models loaded), Prometheus metrics. |
+
+Without `MON_DATABASE_URL` the account and sync routes answer `503 not-configured`; when Postgres
+is down, `503 database-unavailable`. Tokenizing and lookups never need the database (ADR 6).
+`401` means the access token is missing, expired or revoked.
 
 Retry on `429` and `503` after `Retry-After` seconds, and on timeouts. `400` means the language
 (pair) is not offered, `413` a body above 512 KB, `422` an invalid request.
@@ -90,6 +99,15 @@ uv run python scripts/make_fixtures.py     # after changing tokens; review and c
 
 Settings are environment variables (`MON_DATA_DIR`, `MON_MAX_IN_FLIGHT`, `MON_MAX_BODY_BYTES`,
 `MON_RATE_LIMIT_PER_MINUTE`, `MON_TRUSTED_PROXY_HOPS`, `MON_LOG_LEVEL`; see `core/config.py`).
+Accounts and sync add `MON_DATABASE_URL` (`postgresql+psycopg://…`), `MON_DATABASE_POOL_SIZE`,
+`MON_JWT_SECRET` (and `MON_JWT_PREVIOUS_SECRETS` while rotating), `MON_GOOGLE_CLIENT_IDS` (a
+JSON list: the web client the Android app uses and the desktop client), `MON_ACCESS_TOKEN_MINUTES`,
+`MON_REFRESH_TOKEN_DAYS` and `MON_MAX_SYNC_BODY_BYTES`. None of them is ever committed.
+
+The database: `uv run python -m mon_server.postgres.migrate` applies the Alembic migrations (the
+deploy runs it before starting the new version). Tests marked `postgres` use
+`MON_TEST_DATABASE_URL`, or start Postgres with Testcontainers (Docker); without either they are
+skipped locally, and CI sets `MON_REQUIRE_POSTGRES=1` so they can't be skipped there.
 
 ## Data
 
