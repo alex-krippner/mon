@@ -19,15 +19,15 @@ class Settings(BaseSettings):
     max_in_flight: int = Field(
         default=4,
         description="API requests one instance works on at once; more get 503 + Retry-After. "
-        "Behind a proxy with its own concurrency limit, set it to that hard limit (fly.toml).",
+        "Behind a proxy with its own concurrency limit, set it to that hard limit.",
     )
     rate_limit_per_minute: int = Field(
         default=120, description="Requests per client IP per minute and instance; more get 429"
     )
     trusted_proxy_hops: int = Field(
         default=0,
-        description="Proxies in front of the app that append to X-Forwarded-For (1 behind Fly's "
-        "or Hetzner's load balancer); the rate limit keys on the address the outermost one saw",
+        description="Proxies in front of the app that append to X-Forwarded-For (1 behind a load "
+        "balancer); the rate limit keys on the address the outermost one saw",
     )
     exit_on_startup_failure: bool = Field(
         default=True,

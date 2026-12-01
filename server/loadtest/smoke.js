@@ -1,7 +1,7 @@
 // Load smoke test (k6) against a deployed server. Not run in CI: it costs machine time.
 //   k6 run -e BASE_URL=https://api.<domain> server/loadtest/smoke.js
-// Expect: p95 under 500 ms, no errors other than 429/503, and (in `fly status` or the Fly
-// dashboard) a third machine started while the load is above the soft limit.
+
+
 import http from "k6/http";
 import { check } from "k6";
 

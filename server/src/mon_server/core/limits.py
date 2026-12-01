@@ -1,6 +1,6 @@
 """Protection for a public, CPU-heavy API: a body size cap (413), a per-IP rate limit (429) and a
 cap on requests in flight (503 + Retry-After). Plain ASGI middleware, no host-specific config, so
-the same limits hold on Fly.io and anywhere else (ADR 5).
+the same limits hold on any host (ADR 5, ADR 7).
 
 Only API routes (/v1/...) are limited; health checks and metrics must always answer.
 

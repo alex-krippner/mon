@@ -1,0 +1,16 @@
+# The API on an app server. deploy.sh writes MON_IMAGE and MON_BIND to /opt/mon/.env; the
+# settings and secrets are in /etc/mon/app.env (see app.env.example).
+services:
+  api:
+    image: ${MON_IMAGE:?set by deploy.sh}
+    env_file: /etc/mon/app.env
+    # Only on the private network: the load balancer reaches it there, the internet can't.
+    ports:
+      - "${MON_BIND:?private ip}:8080:8080"
+    restart: unless-stopped
+    stop_grace_period: 25s # uvicorn finishes open requests within 20 s
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"

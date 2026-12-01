@@ -102,10 +102,11 @@ when the pack is installed. Updating a pack: copy its catalog entry into `data.l
 SudachiPy is pinned to 0.6.x: 0.7 reads only the newer dictionary format, which the app's Sudachi
 0.7.5 can't read. Both move together.
 
-## Deploying (Fly.io)
+## Deploying (Hetzner)
 
-`fly.toml` runs two machines in Frankfurt at all times and starts up to two more under load. See
-the comments in `fly.toml` for the first deploy and the custom domain. Load smoke test:
+Two app servers behind a load balancer and one Postgres server, as code in
+[`deploy/hetzner/`](../deploy/hetzner/README.md) (ADR 7): Terraform, Compose, cloud-init and a
+rolling `deploy.sh` that runs the migrations once. Load smoke test:
 `k6 run -e BASE_URL=https://api.<domain> loadtest/smoke.js`.
 
 Privacy: request bodies and looked-up words are never logged or stored; logs name the route

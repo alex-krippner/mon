@@ -1,4 +1,4 @@
-# The server image. Host-neutral (ADR 5): the same image runs on Fly.io, Hetzner or a laptop.
+# The server image. Host-neutral (ADR 5, ADR 7): the same image runs on Hetzner, in CI or on a laptop.
 # Build from server/:  docker build -t mon-server .
 # Run:                 docker run -p 8080:8080 mon-server
 
