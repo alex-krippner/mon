@@ -1,0 +1,28 @@
+# Postgres on the database server (ADR 7). The password is in /etc/mon/db.env (see db.env.example).
+services:
+  postgres:
+    image: postgres:17-alpine
+    env_file: /etc/mon/db.env
+    environment:
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - /mnt/pgdata/postgres:/var/lib/postgresql/data
+      - /mnt/pgdata/backups:/backups
+    # Only on the private network.
+    ports:
+      - "${MON_BIND:?private ip}:5432:5432"
+    command:
+      - postgres
+      - -c
+      - max_connections=50 # 2 app servers x pool 5, plus headroom for migrations and psql
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - password_encryption=scram-sha-256
+    restart: unless-stopped
+    shm_size: 256mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5

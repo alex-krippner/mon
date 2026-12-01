@@ -1,4 +1,4 @@
-; Architecture rules (ADR 2), checked in CI with `uv run lint-imports`.
+; Architecture rules (ADR 2, ADR 6), checked in CI with `uv run lint-imports`.
 ; Dependencies point inward: adapters -> service -> ports -> domain. Only main.py knows everything.
 
 [importlinter]
@@ -34,23 +34,53 @@ forbidden_modules =
     mon_server.main
 
 [importlinter:contract:core-knows-no-domain]
-name = core knows no domain and no NLP library
+name = core knows no domain, no NLP library and no database
 type = forbidden
 source_modules =
     mon_server.core
 forbidden_modules =
     mon_server.tokenize
     mon_server.dictionary
+    mon_server.accounts
+    mon_server.sync
+    mon_server.postgres
     mon_server.main
     spacy
     sudachipy
+    sqlalchemy
 
 [importlinter:contract:domains-independent]
-name = tokenize and dictionary do not import each other
+name = the domains do not import each other
 type = independence
 modules =
     mon_server.tokenize
     mon_server.dictionary
+    mon_server.accounts
+    mon_server.sync
+
+[importlinter:contract:stateless-domains]
+name = tokenize and dictionary stay stateless: no Postgres (ADR 6)
+type = forbidden
+source_modules =
+    mon_server.tokenize
+    mon_server.dictionary
+forbidden_modules =
+    mon_server.postgres
+    sqlalchemy
+    psycopg
+
+[importlinter:contract:postgres-knows-no-domain]
+name = postgres (engine, schema, migrations) knows no domain
+type = forbidden
+source_modules =
+    mon_server.postgres
+forbidden_modules =
+    mon_server.tokenize
+    mon_server.dictionary
+    mon_server.accounts
+    mon_server.sync
+    mon_server.main
+    fastapi
 
 [importlinter:contract:one-library-per-adapter]
 name = each tokenize adapter imports only its own library
@@ -85,3 +115,74 @@ forbidden_modules =
     sqlite3
     mon_server.core
     mon_server.main
+
+[importlinter:contract:accounts-layers]
+name = accounts: adapters -> service -> ports -> domain
+type = layers
+containers = mon_server.accounts
+layers =
+    adapters
+    service
+    ports
+    domain
+
+[importlinter:contract:accounts-core-is-pure]
+name = accounts: domain, ports and service use no framework or library
+type = forbidden
+source_modules =
+    mon_server.accounts.domain
+    mon_server.accounts.ports
+    mon_server.accounts.service
+forbidden_modules =
+    fastapi
+    starlette
+    pydantic
+    sqlalchemy
+    psycopg
+    jwt
+    mon_server.postgres
+    mon_server.core
+    mon_server.main
+
+[importlinter:contract:accounts-adapters-independent]
+name = each accounts adapter stands alone
+type = independence
+modules =
+    mon_server.accounts.adapters.http
+    mon_server.accounts.adapters.google
+    mon_server.accounts.adapters.tokens
+    mon_server.accounts.adapters.postgres
+
+[importlinter:contract:sync-layers]
+name = sync: adapters -> service -> ports -> domain
+type = layers
+containers = mon_server.sync
+layers =
+    adapters
+    service
+    ports
+    domain
+
+[importlinter:contract:sync-core-is-pure]
+name = sync: domain, ports and service use no framework or library
+type = forbidden
+source_modules =
+    mon_server.sync.domain
+    mon_server.sync.ports
+    mon_server.sync.service
+forbidden_modules =
+    fastapi
+    starlette
+    pydantic
+    sqlalchemy
+    psycopg
+    mon_server.postgres
+    mon_server.core
+    mon_server.main
+
+[importlinter:contract:sync-adapters-independent]
+name = each sync adapter stands alone
+type = independence
+modules =
+    mon_server.sync.adapters.http
+    mon_server.sync.adapters.postgres

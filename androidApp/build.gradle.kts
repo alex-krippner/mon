@@ -32,6 +32,14 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "1.0"
+        // The OAuth client id of the server (a "Web application" client) for Sign in with
+        // Google. Configuration, never committed: pass -Pmon.googleServerClientId=... or put it in
+        // ~/.gradle/gradle.properties. Without it the app offers no sign-in.
+        resValue(
+            "string",
+            "mon_google_server_client_id",
+            providers.gradleProperty("mon.googleServerClientId").getOrElse(""),
+        )
     }
     packaging {
         resources {

@@ -71,6 +71,7 @@ class VocabularyViewModel(
   override fun onIntent(intent: VocabularyIntent) {
     when (intent) {
       VocabularyIntent.Back -> sendEffect(VocabularyEffect.Close)
+      VocabularyIntent.Review -> sendEffect(VocabularyEffect.OpenReview)
       is VocabularyIntent.QueryChanged -> {
         updateState { copy(query = intent.query) }
         refresh()

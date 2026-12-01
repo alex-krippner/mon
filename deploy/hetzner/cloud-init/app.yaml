@@ -1,0 +1,29 @@
+#cloud-config
+# An app server: Docker, automatic security updates, the Compose file. No secrets: the
+# administrator writes /etc/mon/app.env by hand (README.md).
+package_update: true
+package_upgrade: true
+packages:
+  - docker.io
+  - docker-compose-v2
+  - unattended-upgrades
+  - curl
+
+write_files:
+  - path: /opt/mon/compose.yaml
+    permissions: "0644"
+    content: |
+      ${indent(6, compose)}
+  - path: /opt/mon/.env
+    permissions: "0644"
+    content: |
+      MON_BIND=${private_ip}
+      MON_IMAGE=mon-server:none
+  - path: /etc/mon/private_ip
+    permissions: "0644"
+    content: "${private_ip}"
+
+runcmd:
+  - mkdir -p /etc/mon && chmod 700 /etc/mon
+  - systemctl enable --now docker
+  - systemctl enable --now unattended-upgrades

@@ -18,10 +18,14 @@ sealed interface LibraryIntent {
   data class OpenReading(val readingId: String) : LibraryIntent
 
   data object AddReading : LibraryIntent
+
+  data object OpenAccount : LibraryIntent
 }
 
 sealed interface LibraryEffect {
   data class OpenReader(val readingId: String) : LibraryEffect
 
   data object OpenAddReading : LibraryEffect
+
+  data object OpenAccount : LibraryEffect
 }

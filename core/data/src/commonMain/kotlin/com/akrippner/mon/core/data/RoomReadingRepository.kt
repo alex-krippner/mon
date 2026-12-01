@@ -82,7 +82,7 @@ internal class RoomReadingRepository(
     )
 
   override suspend fun deleteReading(readingId: String) {
-    readingDao.deleteById(readingId)
+    readingDao.deleteById(readingId, nowMillis())
   }
 
   override suspend fun recordReadingOpened(readingId: String) {

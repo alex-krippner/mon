@@ -1,0 +1,44 @@
+#cloud-config
+# The database server: Docker, the data volume at /mnt/pgdata, a nightly pg_dump kept 7 days. No
+# secrets: the administrator writes /etc/mon/db.env by hand (README.md).
+package_update: true
+package_upgrade: true
+packages:
+  - docker.io
+  - docker-compose-v2
+  - unattended-upgrades
+
+write_files:
+  - path: /opt/mon/compose.yaml
+    permissions: "0644"
+    content: |
+      ${indent(6, compose)}
+  - path: /opt/mon/.env
+    permissions: "0644"
+    content: |
+      MON_BIND=${private_ip}
+  - path: /usr/local/bin/mon-backup
+    permissions: "0755"
+    content: |
+      #!/bin/sh
+      # A custom-format dump of the database, kept 7 days. Restore: README.md.
+      set -eu
+      cd /opt/mon
+      docker compose exec -T postgres sh -c \
+        'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -f /backups/mon-$(date +%F).dump'
+      find /mnt/pgdata/backups -name 'mon-*.dump' -mtime +7 -delete
+  - path: /etc/cron.d/mon-backup
+    permissions: "0644"
+    content: |
+      17 3 * * * root /usr/local/bin/mon-backup >> /var/log/mon-backup.log 2>&1
+
+runcmd:
+  - mkdir -p /etc/mon && chmod 700 /etc/mon
+  # The volume is attached right after the server is created; wait for it.
+  - until ls /dev/disk/by-id/scsi-0HC_Volume_* > /dev/null 2>&1; do sleep 5; done
+  - mkdir -p /mnt/pgdata
+  - echo "$(ls /dev/disk/by-id/scsi-0HC_Volume_* | head -n 1) /mnt/pgdata ext4 discard,nofail,defaults 0 0" >> /etc/fstab
+  - mount -a
+  - mkdir -p /mnt/pgdata/postgres /mnt/pgdata/backups
+  - systemctl enable --now docker
+  - systemctl enable --now unattended-upgrades

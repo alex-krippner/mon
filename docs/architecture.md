@@ -95,13 +95,15 @@ convention plugins. Platform entry points only embed `:shared`.
 | `:core:database` | Room `MonDatabase`, DAOs, schemas and migrations (KSP codegen). |
 | `:core:tokenizer` | `Tokenizer`, `TokenizerProvider`, the Sudachi pack (`SudachiFormat`, `SudachiReader`), the server's tokenizers (`RemoteTokenizerProvider`, `RemoteTokenizer`) and `CompositeTokenizerProvider`, which asks the pack first. |
 | `:core:network` | `MonApi`, the client of Mon's server, on Ktor; its models are generated from `contract/openapi.json`. |
+| `:core:account` | `AccountManager`: the session with Mon's server (sign-in, token refresh) and where it is kept (Android Keystore, a user-only file on the desktop). |
+| `:core:sync` | `SyncEngine` (push and pull, ADR 10), `SyncScheduler` (WorkManager on Android, a coroutine loop on the desktop) and `AccountSync` (sign-in and sign-out with what they do to local data). See [sync.md](sync.md). |
 | `:core:dictionary` | `MonDictionary`, `DictionaryProvider`, the JMdict reader and `jmdict-sqlite` format. |
 | `:core:packs` | The generic pack system: catalog, download, install, remove. Knows no file format. |
 | `:core:ui` | Reusable content-aware Compose UI: `TokenizedText`, the look-up sheet, and the vocabulary pieces (`VocabWordCard`, `SentenceWithWord`, `JlptLevelChip`, `SheetNoteField`). Has no resources of its own. |
 | `:core:designsystem` | Theme, components, modifiers, generated icon catalog. No domain models. |
 | `:core:navigation` | Navigation 3 keys (`MonNavKey`) and `MonNavConfiguration`. |
 | `:core:arch` | `BaseViewModel<State, Intent, Effect>`. |
-| `:feature:*` | Screens: library, add reading, dictionaries (pack management), reader (text with furigana and the word look-up sheet), vocabulary (saved words, all or per reading). |
+| `:feature:*` | Screens: library, add reading, dictionaries (pack management), reader (text with furigana and the word look-up sheet), vocabulary (saved words, all or per reading), review (FSRS review of the saved words), account (sign-in and sync status). |
 | `:tools:pack-converter` | Turns dictionary source files into packs and writes the catalog. |
 
 ## 2. Layers and rules
@@ -565,8 +567,11 @@ sequenceDiagram
 
 ## 6. Persistence and data
 
-- **Room** (`MonDatabase`) stores readings and their tokens, and the saved words (`saved_word`,
-  one row per word per reading, with a cascade delete from the reading). A reading records the id of the
+- **Room** (`MonDatabase`) stores readings and their tokens, the saved words (`saved_word`, one
+  row per word per reading), the review logs (`review_log`) and the sync state (`sync_state`).
+  Synced rows carry `updatedAt`, `deletedAt` (a delete leaves a tombstone until sync has passed it
+  on), `syncVersion` and `dirty`; queries hide tombstones, and a saved word shows only while its
+  reading is there (no foreign keys between synced tables, see [sync.md](sync.md)). A reading records the id of the
   tokenizer that produced its tokens (`tokenizedWith`); `null` means pending. Schemas are exported
   to `core/database/schemas/`. Before the first release a schema change edits version 1 in place
   (no migrations); after it, every schema change bumps the version and needs a `Migration`,
@@ -595,6 +600,13 @@ Koin. Each module registers its own Koin module, and all of them are listed in `
 | A database change | Before release: update entities and `1.json`, delete the local database. After release: bump the `MonDatabase` version, add a `Migration` and a migration test. |
 
 ## 9. The server
+
+The server has two kinds of domain (ADR 6). The **stateless** ones (`tokenize/`, `dictionary/`)
+need only the packs baked into the image. The **stateful** ones (`accounts/`, `sync/`) keep
+their data in Postgres (SQLAlchemy Core, Alembic migrations, ADR 8). They share the deployable but
+not the failure domain: `/ready` ignores the database, and when Postgres is down only the account
+and sync routes answer `503 database-unavailable`; tokenizing and lookups go on. It runs on Hetzner
+(ADR 7, `deploy/hetzner/`).
 
 Mon's server (`server/`) is its own architecture quantum: it deploys on its own and is designed
 for every client, including the web client and iOS, which have no local tokenizer (ADR 1). The app
@@ -635,5 +647,10 @@ flowchart LR
 - **Same tokens on both sides.** The server uses the same Sudachi dictionary file as the app (ADR 3).
   `TokenizeContractTest` compares the app's Sudachi with the server's fixtures when the pack is on
   the machine. Known difference: the reading of a number joined across a separator ("3,000").
+- **Accounts and sync.** Sign in with Google; the server issues its own tokens (ADR 9). Readings,
+  saved words and review logs sync with `POST /v1/sync`: server versions for "what is new",
+  last write wins per record for conflicts (ADR 10). The app side is `:core:account` (session) and
+  `:core:sync` (engine, WorkManager on Android, a coroutine loop on the desktop). The whole flow,
+  with a sequence diagram, is in [sync.md](sync.md).
 - **Long texts.** `RemoteTokenizer` sends at most 50,000 characters per request, split at line
   breaks; the server splits further for Sudachi's input limit.

@@ -25,3 +25,9 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 server/data/
+
+# Hetzner deploy (deploy/hetzner): Terraform state and variables, filled-in env files
+deploy/hetzner/terraform/.terraform/
+deploy/hetzner/terraform/*.tfstate*
+deploy/hetzner/terraform/terraform.tfvars
+deploy/hetzner/*.env

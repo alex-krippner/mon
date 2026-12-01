@@ -73,6 +73,7 @@ def _problem_media_type(app: FastAPI) -> None:
 
 _TITLES = {
     400: "Bad request",
+    401: "Unauthenticated: refresh the access token, or sign in again",
     404: "Not found",
     413: "Request too large",
     422: "Invalid request",
