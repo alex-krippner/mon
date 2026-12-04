@@ -14,6 +14,8 @@ import kotlin.collections.emptyList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 
@@ -152,6 +154,31 @@ class AddReadingUseCaseTest {
     assertEquals(AddReadingResult.Success("new-id", tokenized = false), result)
     assertEquals(null, repository.added.single().analysis)
     assertEquals(1, requests)
+  }
+
+  @Test
+  fun aTokenizerThatTakesTooLong_storesTheReadingWithoutTokensAndRequestsTheRun() = runTest {
+    val slow = FakeTokenizer(duration = 1.minutes) // A server that does not answer.
+
+    val result = useCase(FakeTokenizerProvider(slow)).execute(input())
+
+    assertEquals(AddReadingResult.Success("new-id", tokenized = false), result)
+    assertEquals(null, repository.added.single().analysis)
+    assertEquals(1, requests)
+    assertEquals(
+      5.seconds.inWholeMilliseconds,
+      testScheduler.currentTime,
+    ) // It did not wait longer.
+  }
+
+  @Test
+  fun aTokenizerThatAnswersInTime_isWaitedFor() = runTest {
+    val slow = FakeTokenizer(tokens = tokenizer.tokenize("私は"), duration = 4.seconds)
+
+    val result = useCase(FakeTokenizerProvider(slow)).execute(input())
+
+    assertEquals(AddReadingResult.Success("new-id", tokenized = true), result)
+    assertEquals(0, requests)
   }
 
   @Test

@@ -45,6 +45,23 @@ def test_the_surface_is_not_asked_again_when_it_is_the_lemma():
     assert d.keys == ["猫"]
 
 
+def test_a_surface_that_is_the_lemma_after_normalization_is_not_asked_again():
+    d = FakeDictionary(source="de", lower_keys=True)
+
+    service(d).lookup("de", "en", LookupQuery("Haus", "haus"))
+
+    assert d.keys == ["Haus"]  # "Haus" and "haus" are one key to this dictionary.
+
+
+def test_a_surface_that_differs_after_normalization_is_the_fallback():
+    d = FakeDictionary(source="de", lower_keys=True, records={"häuser": [record(2)]})
+
+    found = service(d).lookup("de", "en", LookupQuery("Haus", "Häuser"))
+
+    assert [e.id for e in found] == ["d:2"]
+    assert d.keys == ["Haus", "Häuser"]
+
+
 def test_entries_are_ranked_by_reading_match_then_common_then_number():
     records = [
         record(5, "日", "ひ"),

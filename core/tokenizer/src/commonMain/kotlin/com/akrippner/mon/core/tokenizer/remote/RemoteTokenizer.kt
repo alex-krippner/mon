@@ -8,6 +8,9 @@ import com.akrippner.mon.core.network.MonApi
 import com.akrippner.mon.core.tokenizer.Tokenizer
 import com.akrippner.mon.core.tokenizer.TokenizerUnavailableException
 
+/** The problem `type` of a 400 from `POST /v1/tokenize` for a language the server doesn't offer. */
+private const val UNSUPPORTED_LANGUAGE = "unsupported-language"
+
 /** What a [RemoteTokenizer] tells its provider. */
 internal interface RemoteTokenizerListener {
   /** The server could not answer; it may be back later. */
@@ -39,9 +42,10 @@ internal class RemoteTokenizer(
         listener.onUnavailable()
         throw TokenizerUnavailableException("Mon's server can't tokenize right now", e)
       } catch (e: ApiRequestException) {
-        if (e.status == 400) {
+        if (e.status == 400 && e.type == UNSUPPORTED_LANGUAGE) {
           // The server no longer offers the language. Ask again what it offers; the new list
-          // won't contain it, so this does not repeat.
+          // won't contain it, so this does not repeat. Any other 400 (a proxy, another layer) says
+          // nothing about the language and is a failure of this text like the rest.
           listener.onTokenizerChanged()
           throw TokenizerUnavailableException("Mon's server no longer tokenizes $language", e)
         }

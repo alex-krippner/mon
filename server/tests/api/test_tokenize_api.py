@@ -84,6 +84,20 @@ def test_a_tokenizer_that_breaks_the_contract_is_a_500_problem_and_the_text_is_n
     assert TEXT not in caplog.text
 
 
+def test_an_error_inside_the_tokenizer_is_a_500_problem_too_and_never_quotes_the_text(caplog):
+    caplog.set_level(logging.INFO)
+    error = RuntimeError(f"cannot read {TEXT}")
+    client = make_client(FakeTokenizer("de", "fake-de@1", raises=error))
+
+    response = client.post("/v1/tokenize", json={"language": "de", "text": TEXT})
+
+    assert response.status_code == 500
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert response.json()["type"] == "tokenizer-failed"
+    assert TEXT not in response.text
+    assert TEXT not in caplog.text
+
+
 def test_an_invalid_request_is_a_422_that_names_the_fields_and_not_their_values():
     client = make_client(FakeTokenizer("de"))
 

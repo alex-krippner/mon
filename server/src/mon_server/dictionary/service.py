@@ -35,7 +35,12 @@ class LookupService:
     def _lookup_in(dictionary: DictionaryRepository, query: LookupQuery) -> list[Entry]:
         # The lemma first; the surface only when the lemma finds nothing (an unknown lemma).
         records = dictionary.find(query.lemma)
-        if not records and query.surface and query.surface != query.lemma:
+        # Compared as the dictionary matches them, like the app: "Haus" and "haus" are one key.
+        if (
+            not records
+            and query.surface
+            and dictionary.lookup_key(query.surface) != dictionary.lookup_key(query.lemma)
+        ):
             records = dictionary.find(query.surface)
         reading = to_hiragana(query.reading) if query.reading else None
 

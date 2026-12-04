@@ -11,6 +11,7 @@ the limit. Good enough without logins; a shared store (or an edge proxy) would m
 
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import Callable
 
@@ -20,6 +21,8 @@ from mon_server.core.metrics import Metrics
 from mon_server.core.problems import Problem, problem_response
 
 API_PREFIX = "/v1/"
+
+log = logging.getLogger(__name__)
 
 
 def _is_api(scope: Scope) -> bool:
@@ -116,13 +119,17 @@ class RateLimiter:
         return max(1, 60 - int(now % 60))
 
 
+def _forwarded_for(scope: Scope) -> list[str]:
+    header = dict(scope["headers"]).get(b"x-forwarded-for", b"").decode("latin-1")
+    return [h.strip() for h in header.split(",") if h.strip()]
+
+
 def client_ip(scope: Scope, proxy_hops: int) -> str:
     """The client's address. Behind `proxy_hops` proxies that each append the address they saw to
     X-Forwarded-For, it is that many entries from the right. Entries further left come from the
     client and can be forged, so they are never used. With no proxy, it is the peer address."""
     if proxy_hops > 0:
-        header = dict(scope["headers"]).get(b"x-forwarded-for", b"").decode("latin-1")
-        hops = [h.strip() for h in header.split(",") if h.strip()]
+        hops = _forwarded_for(scope)
         if len(hops) >= proxy_hops:
             return hops[-proxy_hops]
     client = scope.get("client")
@@ -136,9 +143,11 @@ class RateLimit:
         self, app: ASGIApp, limiter: RateLimiter, metrics: Metrics, proxy_hops: int = 0
     ) -> None:
         self.app, self.limiter, self.metrics, self.proxy_hops = app, limiter, metrics, proxy_hops
+        self._warned = False
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if _is_api(scope):
+            self._warn_if_misconfigured(scope)
             retry_after = self.limiter.check(client_ip(scope, self.proxy_hops))
             if retry_after is not None:
                 self.metrics.rejected.labels("rate_limited").inc()
@@ -151,6 +160,22 @@ class RateLimit:
                 )
                 return
         await self.app(scope, receive, send)
+
+    def _warn_if_misconfigured(self, scope: Scope) -> None:
+        """Behind the proxies that MON_TRUSTED_PROXY_HOPS names, X-Forwarded-For has at least
+        that many entries. If it has fewer, the setting is probably wrong, and the peer address,
+        which is then the proxy's, makes every client share one count. Said once, with no
+        address."""
+        if (
+            self.proxy_hops > 0
+            and not self._warned
+            and len(_forwarded_for(scope)) < self.proxy_hops
+        ):
+            self._warned = True
+            log.warning(
+                "X-Forwarded-For has fewer entries than MON_TRUSTED_PROXY_HOPS; "
+                "the rate limit uses the peer address for such requests"
+            )
 
 
 class InFlightLimit:

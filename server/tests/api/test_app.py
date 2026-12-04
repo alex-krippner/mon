@@ -116,6 +116,6 @@ def test_the_limits_are_wired_from_the_settings(make_app):
 
         assert too_large.status_code == 413
         assert too_large.json()["type"] == "request-too-large"
-        # The body check runs first, so the 413 does not use up one of the three.
-        assert limited == [200, 200, 200, 429]
+        # The rate limit runs first, so the 413 used up one of the three.
+        assert limited == [200, 200, 429, 429]
         assert client.get("/health").status_code == 200

@@ -178,6 +178,27 @@ def test_health_checks_are_never_rate_limited():
     assert statuses == {200}
 
 
+def test_a_short_forwarded_header_is_warned_about_once_without_an_address(caplog):
+    caplog.set_level("WARNING", logger="mon_server.core.limits")
+    client, _ = rate_client(100, proxy_hops=2)
+
+    client.post("/v1/echo", content=b"x", headers={"X-Forwarded-For": "198.51.100.1"})
+    client.post("/v1/echo", content=b"x")
+
+    [record] = caplog.records
+    assert "MON_TRUSTED_PROXY_HOPS" in record.getMessage()
+    assert "198.51.100.1" not in caplog.text
+
+
+def test_the_expected_number_of_forwarded_entries_is_not_warned_about(caplog):
+    caplog.set_level("WARNING", logger="mon_server.core.limits")
+    client, _ = rate_client(100, proxy_hops=1)
+
+    client.post("/v1/echo", content=b"x", headers={"X-Forwarded-For": "198.51.100.1"})
+
+    assert caplog.records == []
+
+
 def test_each_client_behind_the_proxy_has_its_own_count():
     client, _ = rate_client(1, proxy_hops=1)
 

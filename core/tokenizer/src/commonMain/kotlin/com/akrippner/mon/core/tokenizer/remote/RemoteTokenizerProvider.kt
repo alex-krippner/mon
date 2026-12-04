@@ -38,10 +38,13 @@ internal class RemoteTokenizerProvider(
   private val scope: CoroutineScope,
   private val firstRetry: Duration = 30.seconds,
   private val maxRetry: Duration = 5.minutes,
+  private val changeCooldown: Duration = 30.seconds,
 ) : TokenizerProvider, RemoteTokenizerListener {
   private val mutex = Mutex()
   private var offered: Map<Language, Tokenizer>? = null
   private var probe: Job? = null
+  private var cooldown: Job? = null
+  private var changeWaiting = false
   private val generation = MutableStateFlow(0)
 
   /** Emits once when collected, then whenever the server is back or offers other tokenizers. */
@@ -84,8 +87,35 @@ internal class RemoteTokenizerProvider(
   }
 
   override suspend fun onTokenizerChanged() {
-    mutex.withLock { offered = null }
+    mutex.withLock {
+      offered = null
+      announceChange()
+    }
+  }
+
+  /**
+   * Called with [mutex] held. Announces at once, then at most once per [changeCooldown]:
+   * announcements in between merge into one at the end of it. A server that keeps answering with
+   * other tokenizers than it lists (two versions behind one load balancer, during a rolling deploy)
+   * would otherwise make every announcement start a new run at once, again and again.
+   */
+  private fun announceChange() {
+    if (cooldown?.isActive == true) {
+      changeWaiting = true
+      return
+    }
     generation.update { it + 1 }
+    cooldown =
+      scope.launch {
+        delay(changeCooldown)
+        mutex.withLock {
+          cooldown = null
+          if (changeWaiting) {
+            changeWaiting = false
+            announceChange()
+          }
+        }
+      }
   }
 
   /** Called with [mutex] held. */
@@ -98,6 +128,9 @@ internal class RemoteTokenizerProvider(
           delay(wait)
           if (api.ready()) {
             log.i { "Mon's server is back" }
+            // Forget this probe before announcing: a collector that reacts at once must not still
+            // find the server "not reachable yet" because the probe has not finished.
+            mutex.withLock { probe = null }
             generation.update { it + 1 }
             return@launch
           }

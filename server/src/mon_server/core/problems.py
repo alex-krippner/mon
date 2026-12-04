@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -11,6 +12,8 @@ from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 PROBLEM_JSON = "application/problem+json"
+
+log = logging.getLogger(__name__)
 
 
 class Problem(BaseModel):
@@ -102,6 +105,13 @@ def install(app: FastAPI) -> None:
                 detail="Invalid fields: " + ", ".join(fields),
             )
         )
+
+    @app.exception_handler(Exception)
+    async def _unexpected(_: Request, error: Exception) -> JSONResponse:
+        # Anything nobody mapped: a problem, not Starlette's plain-text page. Only the type is
+        # logged and nothing is sent: the message may quote the user's text.
+        log.error("unhandled error", extra={"fields": {"error": type(error).__name__}})
+        return problem_response(Problem(type="internal-error", title="Server error", status=500))
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(_: Request, error: StarletteHTTPException) -> JSONResponse:

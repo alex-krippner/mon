@@ -84,3 +84,15 @@ def test_covers_is_true_only_when_the_surfaces_join_to_the_text():
     assert not covers(tokens, "Das")
     assert not covers([], "Das")
     assert covers([], "")
+
+
+def test_an_error_of_the_tokenizer_is_a_failure_that_does_not_quote_the_text():
+    text = "ひみつの言葉"
+    tokenizer = FakeTokenizer("de", "fake-de@1", raises=RuntimeError(f"cannot read {text}"))
+    service = TokenizeService(FakeCatalog([tokenizer]))
+
+    with pytest.raises(TokenizerFailed) as error:
+        service.tokenize("de", text)
+
+    assert str(error.value) == "fake-de@1: RuntimeError"
+    assert text not in str(error.value)

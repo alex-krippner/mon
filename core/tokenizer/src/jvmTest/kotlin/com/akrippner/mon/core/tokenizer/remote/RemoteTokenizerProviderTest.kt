@@ -20,6 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -41,6 +43,8 @@ private class FakeServer {
   val texts = mutableListOf<String>()
   /** When set, /v1/tokenize answers with this status. */
   var tokenizeStatus: HttpStatusCode? = null
+  /** The `type` of the problem that goes with [tokenizeStatus], if any. */
+  var tokenizeProblemType: String? = null
   var tokenizersCalls = 0
 
   private val json = headersOf(HttpHeaders.ContentType, "application/json")
@@ -70,8 +74,15 @@ private class FakeServer {
         respond("""{"tokenizers":[$list]}""", headers = json)
       }
       "/v1/tokenize" -> {
-        tokenizeStatus?.let {
-          return respondError(it)
+        tokenizeStatus?.let { status ->
+          val problem = tokenizeProblemType
+          return if (problem == null) respondError(status)
+          else
+            respondError(
+              status,
+              content = """{"type":"$problem","title":"x","status":${status.value}}""",
+              headers = headersOf(HttpHeaders.ContentType, "application/problem+json"),
+            )
         }
         val body = Json.parseToJsonElement(request.body.toByteArray().decodeToString())
         val language = body.jsonObject["language"]!!.jsonPrimitive.content
@@ -212,6 +223,7 @@ class RemoteTokenizerProviderTest {
     backgroundScope.launch { provider.changes.toList(emissions) }
     val tokenizer = provider.tokenizerFor(Language.GERMAN)!!
     server.tokenizeStatus = HttpStatusCode.BadRequest
+    server.tokenizeProblemType = "unsupported-language"
     server.tokenizerIds = server.tokenizerIds - "de"
 
     assertFailsWith<TokenizerUnavailableException> { tokenizer.tokenize("Haus") }
@@ -235,6 +247,68 @@ class RemoteTokenizerProviderTest {
 
     assertEquals(2, emissions.size)
     assertEquals("sudachipy-core@2", provider.tokenizerFor(Language.JAPANESE)?.id)
+  }
+
+  @Test
+  fun aBadRequestThatIsNotAnUnsupportedLanguageFailsAloneAndAnnouncesNothing() = runTest {
+    val provider = provider()
+    val emissions = mutableListOf<Unit>()
+    backgroundScope.launch { provider.changes.toList(emissions) }
+    val tokenizer = provider.tokenizerFor(Language.GERMAN)!!
+
+    // A proxy, or another layer: nothing says the language is gone, so the list is kept.
+    server.tokenizeStatus = HttpStatusCode.BadRequest
+    assertFailsWith<IllegalStateException> { tokenizer.tokenize("Haus") }
+    server.tokenizeProblemType = "http-error"
+    assertFailsWith<IllegalStateException> { tokenizer.tokenize("Haus") }
+    runCurrent()
+
+    assertEquals(1, emissions.size)
+    assertEquals(1, server.tokenizersCalls)
+  }
+
+  @Test
+  fun aCollectorThatReactsAtOnceFindsTheServerBack() = runTest {
+    server.up = false
+    val provider = provider()
+    val seen = mutableListOf<Result<String?>>()
+    // Unconfined: the collector runs inside the probe's own `changes` update, the tightest race.
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+      provider.changes.collect {
+        seen += runCatching { provider.tokenizerFor(Language.GERMAN)?.id }
+      }
+    }
+    runCurrent()
+    assertEquals(1, seen.size)
+    assertTrue(seen.single().isFailure) // Down: the first emission finds nothing.
+
+    server.up = true
+    advanceTimeBy(31.seconds)
+    runCurrent()
+
+    assertEquals(2, seen.size)
+    assertEquals("spacy-de@1", seen.last().getOrNull())
+  }
+
+  @Test
+  fun aServerThatKeepsChangingItsTokenizerIsAnnouncedOncePerCooldown() = runTest {
+    val provider = provider()
+    val emissions = mutableListOf<Unit>()
+    backgroundScope.launch { provider.changes.toList(emissions) }
+    val tokenizer = provider.tokenizerFor(Language.JAPANESE)!!
+    server.tokenizerIds = server.tokenizerIds + ("ja" to "sudachipy-core@2")
+
+    // Two machines of a rolling deploy disagree: every answer carries another id than the list.
+    repeat(3) { assertFailsWith<TokenizerUnavailableException> { tokenizer.tokenize("猫") } }
+    runCurrent()
+
+    assertEquals(2, emissions.size) // On collection, and the first change at once.
+
+    advanceTimeBy(31.seconds)
+
+    assertEquals(3, emissions.size) // The others, as one.
+    advanceTimeBy(31.seconds)
+    assertEquals(3, emissions.size) // Nothing more is waiting.
   }
 
   @Test

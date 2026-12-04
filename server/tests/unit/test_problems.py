@@ -9,6 +9,8 @@ from pydantic import BaseModel
 from mon_server.core import problems
 from mon_server.core.problems import PROBLEM_JSON, Problem, ProblemException
 
+SECRET = "ひみつの言葉"
+
 
 class Body(BaseModel):
     text: str
@@ -29,7 +31,12 @@ def make_client() -> TestClient:
     def echo(body: Body) -> Body:
         return body
 
-    return TestClient(app)
+    @app.get("/boom")
+    def boom() -> None:
+        raise RuntimeError(f"cannot read {SECRET}")
+
+    # The error is answered, then raised again for the server's log; tests look at the answer.
+    return TestClient(app, raise_server_exceptions=False)
 
 
 def test_a_raised_problem_keeps_its_status_body_and_headers():
@@ -71,6 +78,18 @@ def test_framework_errors_become_problems_too():
     assert response.status_code == 404
     assert response.headers["content-type"].startswith(PROBLEM_JSON)
     assert response.json() == {"type": "http-error", "title": "Not found", "status": 404}
+
+
+def test_an_unexpected_error_is_a_problem_without_its_message(caplog):
+    response = make_client().get("/boom")
+
+    assert response.status_code == 500
+    assert response.headers["content-type"].startswith(PROBLEM_JSON)
+    assert response.json() == {"type": "internal-error", "title": "Server error", "status": 500}
+    assert SECRET not in response.text
+    assert SECRET not in caplog.text
+    [record] = [r for r in caplog.records if r.getMessage() == "unhandled error"]
+    assert record.fields == {"error": "RuntimeError"}
 
 
 def test_openapi_lists_error_responses_as_problem_json():

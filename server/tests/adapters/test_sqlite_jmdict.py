@@ -61,6 +61,17 @@ def test_the_files_key_normalization_is_applied_to_queries(tmp_path):
     assert [r.number for r in repo.find("BÄR")] == [2]  # A decomposed ä finds the composed.
 
 
+def test_the_lookup_key_is_the_text_as_the_file_matches_it(tmp_path):
+    raw = repository(write_jmdict(tmp_path / "a.db", [entry(1, "Haus")]))
+    lower = repository(
+        write_jmdict(tmp_path / "b.db", [entry(1, "Haus")], key_normalization="nfc-lower")
+    )
+
+    assert raw.lookup_key("HAUS") == "HAUS"
+    assert lower.lookup_key("HAUS") == "haus"
+    assert lower.lookup_key("BA\u0308R") == "b\u00e4r"
+
+
 def test_without_the_meta_row_keys_are_matched_exactly(tmp_path):
     file = write_jmdict(tmp_path / "d.db", [entry(1, "Haus")])
 

@@ -27,6 +27,11 @@ class DictionaryRepository(Protocol):
         """Language of the glosses."""
         ...
 
+    def lookup_key(self, text: str) -> str:
+        """`text` as this dictionary matches it (its key normalization), so two spellings the
+        dictionary treats as one can be told apart from two that it does not."""
+        ...
+
     def find(self, key: str) -> list[Record]:
         """Records with a headword or reading equal to `key`, in any order. The repository applies
         its own key normalization. Must be safe to call from several threads at once."""

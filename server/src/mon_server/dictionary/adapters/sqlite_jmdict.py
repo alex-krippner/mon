@@ -40,6 +40,9 @@ class SqliteJmdictRepository:
             raise ValueError(f"{file}: not a {FORMAT} v{SCHEMA} file")
         self._normalize = rule_for(meta.get(KEY_NORMALIZATION))
 
+    def lookup_key(self, text: str) -> str:
+        return self._normalize(text)
+
     def find(self, key: str) -> list[Record]:
         rows = self._connection().execute(_FIND, (self._normalize(key),)).fetchall()
         return [_record(number, common, payload) for number, common, payload in rows]
