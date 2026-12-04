@@ -18,11 +18,13 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
 from fastapi import FastAPI
+from fastapi.middleware.gzip import GZipMiddleware
 
 from mon_server.core import health, metrics, problems
 from mon_server.core import logging as json_logging
 from mon_server.core.config import Settings
 from mon_server.core.health import Lifecycle
+from mon_server.core.limits import BodySizeLimit, InFlightLimit, RateLimit, RateLimiter
 from mon_server.core.metrics import Metrics
 from mon_server.core.packs import installed_pack
 from mon_server.tokenize.adapters import http as tokenize_http
@@ -109,7 +111,16 @@ def create_app(
     app.include_router(metrics.router)
     app.include_router(tokenize_http.router)
 
-    # Added inside out: the last one added is the outermost, so the request log sees everything,
-    # also what the request limits (added before it) reject.
+    # Added inside out: the last one added is the outermost. The request log sees everything,
+    # also what the limits reject; the cheap checks come first, and gzip is the innermost.
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
+    app.add_middleware(InFlightLimit, max_in_flight=settings.max_in_flight, metrics=app_metrics)
+    app.add_middleware(
+        RateLimit,
+        limiter=RateLimiter(settings.rate_limit_per_minute),
+        metrics=app_metrics,
+        proxy_hops=settings.trusted_proxy_hops,
+    )
+    app.add_middleware(BodySizeLimit, max_bytes=settings.max_body_bytes, metrics=app_metrics)
     app.add_middleware(json_logging.ObserveRequests, metrics=app_metrics)
     return app

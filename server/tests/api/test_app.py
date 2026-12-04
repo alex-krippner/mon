@@ -94,3 +94,18 @@ def test_the_requests_are_logged_with_the_route_template(settings, make_app, cap
 
     routes = [r.fields["route"] for r in caplog.records if r.getMessage() == "request"]
     assert routes == ["/v1/tokenizers"]
+
+
+def test_the_limits_are_wired_from_the_settings(make_app):
+    settings = Settings(exit_on_startup_failure=False, max_body_bytes=100, rate_limit_per_minute=3)
+    with TestClient(make_app(settings, fake_services)) as client:
+        wait_until(client, "/ready", 200)
+
+        too_large = client.post("/v1/tokenize", json={"language": "de", "text": "a" * 200})
+        limited = [client.get("/v1/tokenizers").status_code for _ in range(4)]
+
+        assert too_large.status_code == 413
+        assert too_large.json()["type"] == "request-too-large"
+        # The body check runs first, so the 413 does not use up one of the three.
+        assert limited == [200, 200, 200, 429]
+        assert client.get("/health").status_code == 200
