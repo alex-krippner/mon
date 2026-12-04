@@ -34,7 +34,7 @@ def configure(level: str) -> None:
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(JsonFormatter())
     root = logging.getLogger()
-    root.handlers[:] = [handler]  # What is this syntax [:]
+    root.handlers[:] = [handler]
     root.setLevel(level)
     # uvicorn's access log prints the raw path, which can hold a looked-up word.
     logging.getLogger("uvicorn.access").disabled = True
@@ -93,7 +93,7 @@ def _method_label(method: str) -> str:
     return method if method in _KNOWN_METHODS else "OTHER"
 
 
-def _route_template(scope: Scope) -> str:  # What is Scope
+def _route_template(scope: Scope) -> str:
     """The matched route's template, which the router records in the scope. A request the limits
     rejected never reached the router, so its template is looked up here."""
     route = scope.get("route")
