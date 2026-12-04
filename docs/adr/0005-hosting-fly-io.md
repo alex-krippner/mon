@@ -1,6 +1,6 @@
 # 5. Hosting on Fly.io, portable to Hetzner
 
-Date: 2026-11-30 · Status: Accepted
+Date: 2026-11-30 · Status: Superseded by [0007](0007-hosting-hetzner.md)
 
 ## Context
 
