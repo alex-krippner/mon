@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
+from mon_server.dictionary.domain import Record, Source
 from mon_server.tokenize.domain import Token
 from mon_server.tokenize.ports import Tokenizer
 
@@ -45,3 +46,23 @@ class FakeCatalog:
 
     def all(self) -> Sequence[Tokenizer]:
         return list(self._by_language.values())
+
+
+class FakeDictionary:
+    """A DictionaryRepository over a dict of key to records; records every key it is asked for."""
+
+    def __init__(
+        self,
+        source_id: str = "d",
+        source: str = "ja",
+        gloss: str = "en",
+        records: dict[str, list[Record]] | None = None,
+    ) -> None:
+        self.source = Source(source_id, source_id, "1", "attr")
+        self.source_language, self.gloss_language = source, gloss
+        self.records = records or {}
+        self.keys: list[str] = []
+
+    def find(self, key: str) -> list[Record]:
+        self.keys.append(key)
+        return list(self.records.get(key, []))

@@ -26,7 +26,14 @@ from mon_server.core.config import Settings
 from mon_server.core.health import Lifecycle
 from mon_server.core.limits import BodySizeLimit, InFlightLimit, RateLimit, RateLimiter
 from mon_server.core.metrics import Metrics
-from mon_server.core.packs import installed_pack
+from mon_server.core.packs import installed_pack, installed_packs
+from mon_server.dictionary.adapters import http as dictionary_http
+from mon_server.dictionary.adapters.catalog import StaticDictionaryCatalog
+from mon_server.dictionary.adapters.sqlite_jmdict import FORMAT as JMDICT_FORMAT
+from mon_server.dictionary.adapters.sqlite_jmdict import SqliteJmdictRepository
+from mon_server.dictionary.domain import Source
+from mon_server.dictionary.ports import DictionaryRepository
+from mon_server.dictionary.service import LookupService
 from mon_server.tokenize.adapters import http as tokenize_http
 from mon_server.tokenize.adapters.catalog import StaticCatalog
 from mon_server.tokenize.adapters.spacy import SpacyTokenizer
@@ -46,13 +53,30 @@ def build_tokenizers(settings: Settings) -> list[Tokenizer]:
     ]
 
 
+def build_dictionaries(settings: Settings) -> list[DictionaryRepository]:
+    """Every jmdict-sqlite pack in the data folder (data.lock.json decides which)."""
+    return [
+        SqliteJmdictRepository(
+            pack.file,
+            Source(pack.id, pack.name, pack.version, pack.attribution),
+            pack.source_language,
+            pack.gloss_language,
+        )
+        for pack in installed_packs(settings.data_dir, JMDICT_FORMAT)
+    ]
+
+
 @dataclass(frozen=True)
 class Services:
     tokenize: TokenizeService
+    lookup: LookupService
 
 
 def build_services(settings: Settings) -> Services:
-    return Services(tokenize=TokenizeService(StaticCatalog(build_tokenizers(settings))))
+    return Services(
+        tokenize=TokenizeService(StaticCatalog(build_tokenizers(settings))),
+        lookup=LookupService(StaticDictionaryCatalog(build_dictionaries(settings))),
+    )
 
 
 def create_app(
@@ -80,6 +104,7 @@ def create_app(
                 os._exit(3)  # Not SystemExit: that would only end this task.
             return
         app.state.tokenize_service = built.tokenize
+        app.state.lookup_service = built.lookup
         seconds = time.perf_counter() - start
         app_metrics.startup_seconds.set(seconds)
         app_metrics.ready.set(1)
@@ -110,6 +135,7 @@ def create_app(
     app.include_router(health.router)
     app.include_router(metrics.router)
     app.include_router(tokenize_http.router)
+    app.include_router(dictionary_http.router)
 
     # Added inside out: the last one added is the outermost. The request log sees everything,
     # also what the limits reject; the cheap checks come first, and gzip is the innermost.

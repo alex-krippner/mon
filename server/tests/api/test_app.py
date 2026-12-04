@@ -11,13 +11,18 @@ import pytest
 from fastapi.testclient import TestClient
 
 from mon_server.core.config import Settings
+from mon_server.dictionary.adapters.catalog import StaticDictionaryCatalog
+from mon_server.dictionary.service import LookupService
 from mon_server.main import Services, create_app
 from mon_server.tokenize.service import TokenizeService
-from tests.fakes import FakeCatalog, FakeTokenizer
+from tests.fakes import FakeCatalog, FakeDictionary, FakeTokenizer
 
 
 def fake_services(_: Settings) -> Services:
-    return Services(tokenize=TokenizeService(FakeCatalog([FakeTokenizer("de", "fake-de@1")])))
+    return Services(
+        tokenize=TokenizeService(FakeCatalog([FakeTokenizer("de", "fake-de@1")])),
+        lookup=LookupService(StaticDictionaryCatalog([FakeDictionary("fake-ja")])),
+    )
 
 
 def broken_services(_: Settings) -> Services:
@@ -60,6 +65,11 @@ def test_it_becomes_ready_and_serves_the_api(settings):
         assert client.get("/v1/tokenizers").json() == {
             "tokenizers": [{"language": "de", "id": "fake-de@1"}]
         }
+        found = client.get("/v1/dictionary/猫", params={"source": "ja", "gloss": "en"})
+        assert found.status_code == 200
+        assert found.json() == {"entries": []}
+        listed = client.get("/v1/dictionaries").json()["dictionaries"]
+        assert [d["source"]["id"] for d in listed] == ["fake-ja"]
 
 
 def test_readiness_is_in_the_metrics(settings):
