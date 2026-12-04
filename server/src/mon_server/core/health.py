@@ -29,8 +29,12 @@ def lifecycle(request: Request) -> Lifecycle:
 
 
 def require_ready(request: Request) -> None:
-    """A dependency for API routes: 503 until the services are loaded."""
-    if not lifecycle(request).ready:
+    """A dependency for API routes: 503 until the services are loaded. After a failed start it is
+    503 without Retry-After: waiting will not help."""
+    state = lifecycle(request)
+    if state.failure is not None:
+        raise ProblemException(503, "startup-failed", "Startup failed")
+    if not state.ready:
         raise ProblemException(
             503, "not-ready", "Starting", headers={"Retry-After": NOT_READY_RETRY_AFTER}
         )
@@ -41,15 +45,18 @@ router = APIRouter(include_in_schema=False)
 
 @router.get("/health")
 def health(request: Request) -> JSONResponse:
-    state = lifecycle(request)
-    if state.failure:
+    # `is not None`, not truthiness: a failure with an empty message is still a failure.
+    if lifecycle(request).failure is not None:
         return JSONResponse({"status": "failed"}, status_code=503)
     return JSONResponse({"status": "ok"})
 
 
 @router.get("/ready")
 def ready(request: Request) -> JSONResponse:
-    if lifecycle(request).ready:
+    state = lifecycle(request)
+    if state.failure is not None:
+        return JSONResponse({"status": "failed"}, status_code=503)
+    if state.ready:
         return JSONResponse({"status": "ready"})
     return JSONResponse(
         {"status": "starting"}, status_code=503, headers={"Retry-After": NOT_READY_RETRY_AFTER}

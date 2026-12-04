@@ -68,19 +68,29 @@ class ObserveRequests:
         finally:
             seconds = time.perf_counter() - start
             route = _route_template(scope)
-            self.metrics.latency.labels(route, scope["method"], str(status)).observe(seconds)
+            method = _method_label(scope["method"])
+            self.metrics.latency.labels(route, method, str(status)).observe(seconds)
             if route not in ("/health", "/ready", "/metrics"):
                 log.info(
                     "request",
                     extra={
                         "fields": {
                             "route": route,
-                            "method": scope["method"],
+                            "method": method,
                             "status": status,
                             "durationMs": round(seconds * 1000, 1),
                         }
                     },
                 )
+
+
+_KNOWN_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"})
+
+
+def _method_label(method: str) -> str:
+    """The HTTP method, or "OTHER". A client can send any token as a method, and every new value
+    would add a metric series that is never freed."""
+    return method if method in _KNOWN_METHODS else "OTHER"
 
 
 def _route_template(scope: Scope) -> str:  # What is Scope

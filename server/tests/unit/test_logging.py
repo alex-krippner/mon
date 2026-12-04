@@ -77,6 +77,21 @@ def test_latency_is_labelled_by_template_so_labels_stay_bounded():
     assert sample == 2
 
 
+def test_an_invented_http_method_is_one_label_not_a_new_series(caplog):
+    caplog.set_level(logging.INFO, logger="mon_server")
+    client, metrics = make_app()
+
+    client.request("FOO1", "/v1/dictionary/eins")
+    client.request("FOO2", "/v1/dictionary/eins")
+
+    sample = metrics.registry.get_sample_value(
+        "mon_request_duration_seconds_count",
+        {"route": "/v1/dictionary/{term}", "method": "OTHER", "status": "405"},
+    )
+    assert sample == 2
+    assert {record.fields["method"] for record in request_records(caplog)} == {"OTHER"}
+
+
 def test_an_unmatched_path_is_one_label_not_the_path():
     client, metrics = make_app()
 
