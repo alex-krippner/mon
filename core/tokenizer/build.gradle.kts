@@ -24,6 +24,7 @@ kotlin {
                 implementation(libs.kermit)
                 api(projects.core.model)
                 implementation(projects.core.packs)
+                implementation(projects.core.network)
         }
 
         val jvmAndAndroidMain by getting {
@@ -35,6 +36,16 @@ kotlin {
         jvmTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.client.mock)
+            implementation(libs.kotlinx.serialization.json)
         }
     }
+}
+
+// Contract tests read the server's token fixtures from contract/fixtures.
+tasks.withType<Test>().configureEach {
+    val contract = rootProject.file("contract")
+    systemProperty("mon.contract.dir", contract.path)
+    // So the tests run again when the contract changes.
+    inputs.dir(contract).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("contract")
 }
