@@ -47,6 +47,8 @@ To add a language, see [server/README.md](server/README.md#adding-a-language).
 ```
 
 iOS: open [iosApp/](iosApp) in Xcode. The server: see [server/README.md](server/README.md#running-it).
+To run the app against a server on your computer, see
+[Local full stack](server/README.md#local-full-stack).
 
 Checks, as CI runs them:
 

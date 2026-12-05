@@ -74,7 +74,30 @@ uv run python scripts/fetch_packs.py      # the packs pinned in data.lock.json (
 uv run uvicorn --factory mon_server.main:create_app --port 8080
 ```
 
-Point the desktop app at it with `MON_API_URL=http://localhost:8080 ./gradlew :desktopApp:run`.
+`scripts/dev.sh` does the same with reload, and first fetches any pack that is missing or differs
+from `data.lock.json`. `MON_HOST` and `MON_PORT` change where it listens (default `127.0.0.1:8080`).
+
+### Local full stack
+
+Run the server, then a client against it. The app has no server URL by default, so it uses its
+installed packs only.
+
+- **Desktop:** `MON_API_URL=http://localhost:8080 ./gradlew :desktopApp:run`
+- **Android emulator:** `./gradlew :androidApp:installDebug -Pmon.apiUrl=http://10.0.2.2:8080`
+  (`10.0.2.2` is the emulator's name for your computer). To keep the URL, put `mon.apiUrl=...` in
+  `~/.gradle/gradle.properties`.
+- **A phone on a USB cable:** `adb reverse tcp:8080 tcp:8080`, then
+  `-Pmon.apiUrl=http://localhost:8080`. On a device, `localhost` is the device itself, so this
+  works only with `adb reverse`.
+- **A phone on the same network:** start the server with `MON_HOST=0.0.0.0 scripts/dev.sh`, and use
+  `-Pmon.apiUrl=http://<your computer's address>:8080`. The debug build allows plain `http` only
+  to `10.0.2.2` and `localhost`, so for an address add it to
+  `androidApp/src/debug/res/xml/network_security_config.xml`.
+
+`mon.apiUrl` must be a plain `http(s)` URL without quotes; the build fails with a message otherwise.
+
+Only debug builds take the URL and allow plain `http`; a release build has neither. The pack
+catalog and the pack downloads still come from GitHub, so the app needs internet for those.
 
 With Docker (packs baked in): `docker build -t mon-server . && docker run -p 8080:8080 mon-server`.
 
