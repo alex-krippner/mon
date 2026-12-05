@@ -1,0 +1,49 @@
+[project]
+name = "mon-server"
+version = "0.1.0"
+description = "Mon's text analysis server: tokenizing and dictionary lookups for all clients"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # German model, pinned by URL: spaCy models are not on PyPI.
+    "de-core-news-sm",
+    "fastapi>=0.165.0",
+    "prometheus-client>=0.26.0",
+    "pydantic-settings>=2.16.3",
+    "spacy>=3.8,<3.9",
+    # The dictionary file comes from mon-data (data.lock.json), not from sudachidict-core.
+    # SudachiPy 0.7 reads only the newer "V1" dictionaries (SudachiDict 20261015+) and rejects
+    # 20260428 ("Invalid description: V0 version"); the app's Sudachi 0.7.5 reads only the older
+    # format. Both move together (ADR 3).
+    "sudachipy>=0.6.11,<0.7",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "import-linter>=2.17",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+# Japanese text uses fullwidth punctuation on purpose.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "data: needs the packs in server/data (run scripts/fetch_packs.py first)",
+]
+
+[tool.uv.sources]
+de-core-news-sm = { url = "https://github.com/explosion/spacy-models/releases/download/de_core_news_sm-3.8.0/de_core_news_sm-3.8.0-py3-none-any.whl" }

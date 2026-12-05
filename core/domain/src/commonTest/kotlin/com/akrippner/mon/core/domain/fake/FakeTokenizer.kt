@@ -4,6 +4,8 @@ import com.akrippner.mon.core.model.data.Language
 import com.akrippner.mon.core.model.data.MonToken
 import com.akrippner.mon.core.tokenizer.Tokenizer
 import com.akrippner.mon.core.tokenizer.TokenizerProvider
+import kotlin.time.Duration
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.onStart
@@ -13,11 +15,14 @@ class FakeTokenizer(
   override val language: Language = Language.JAPANESE,
   override val id: String = "fake-tokenizer",
   private val failure: Throwable? = null,
+  /** How long [tokenize] takes, in the test's virtual time. */
+  private val duration: Duration = Duration.ZERO,
 ) : Tokenizer {
   val tokenizedTexts = mutableListOf<String>()
 
   override suspend fun tokenize(text: String): List<MonToken> {
     tokenizedTexts += text
+    delay(duration)
     failure?.let { throw it }
     return tokens
   }

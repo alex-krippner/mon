@@ -1,0 +1,87 @@
+; Architecture rules (ADR 2), checked in CI with `uv run lint-imports`.
+; Dependencies point inward: adapters -> service -> ports -> domain. Only main.py knows everything.
+
+[importlinter]
+root_package = mon_server
+include_external_packages = True
+
+[importlinter:contract:tokenize-layers]
+name = tokenize: adapters -> service -> ports -> domain
+type = layers
+containers = mon_server.tokenize
+layers =
+    adapters
+    service
+    ports
+    chunking | domain
+
+[importlinter:contract:tokenize-core-is-pure]
+name = tokenize: domain, ports and service use no framework or library
+type = forbidden
+source_modules =
+    mon_server.tokenize.domain
+    mon_server.tokenize.ports
+    mon_server.tokenize.service
+    mon_server.tokenize.chunking
+forbidden_modules =
+    fastapi
+    starlette
+    pydantic
+    spacy
+    sudachipy
+    sqlite3
+    mon_server.core
+    mon_server.main
+
+[importlinter:contract:core-knows-no-domain]
+name = core knows no domain and no NLP library
+type = forbidden
+source_modules =
+    mon_server.core
+forbidden_modules =
+    mon_server.tokenize
+    mon_server.dictionary
+    mon_server.main
+    spacy
+    sudachipy
+
+[importlinter:contract:domains-independent]
+name = tokenize and dictionary do not import each other
+type = independence
+modules =
+    mon_server.tokenize
+    mon_server.dictionary
+
+[importlinter:contract:one-library-per-adapter]
+name = each tokenize adapter imports only its own library
+type = independence
+modules =
+    mon_server.tokenize.adapters.sudachi
+    mon_server.tokenize.adapters.spacy
+    mon_server.tokenize.adapters.http
+    mon_server.tokenize.adapters.catalog
+
+[importlinter:contract:dictionary-layers]
+name = dictionary: adapters -> service -> ports -> domain
+type = layers
+containers = mon_server.dictionary
+layers =
+    adapters
+    service
+    ports
+    domain
+
+[importlinter:contract:dictionary-core-is-pure]
+name = dictionary: domain, ports and service use no framework or library
+type = forbidden
+source_modules =
+    mon_server.dictionary.domain
+    mon_server.dictionary.ports
+    mon_server.dictionary.service
+forbidden_modules =
+    fastapi
+    starlette
+    pydantic
+    sqlite3
+    mon_server.core
+    mon_server.main

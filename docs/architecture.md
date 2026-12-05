@@ -8,7 +8,9 @@ the build scripts disagree, trust the scripts.
 
 Mon is a reading/learning app. It shows readings with furigana and dictionary lookups, using a
 Japanese tokenizer. It is a Kotlin Multiplatform project (Android, desktop, iOS) with Compose
-Multiplatform UI, Room for persistence and Koin for dependency injection.
+Multiplatform UI, Room for persistence and Koin for dependency injection. A Python server
+(`server/`, see [its README](../server/README.md) and the [ADRs](adr/README.md)) tokenizes for
+clients without a local tokenizer; section 9 shows how the app uses it.
 
 ## Principles
 
@@ -16,7 +18,7 @@ Multiplatform UI, Room for persistence and Koin for dependency injection.
   lower layers; nothing depends upward.
 - **Capabilities, not implementations.** Code above `:core:tokenizer` and `:core:dictionary` asks a
   provider (`TokenizerProvider`, `DictionaryProvider`) and never assumes where a tokenizer or a
-  dictionary comes from.
+  dictionary comes from: an installed pack or Mon's server.
 - **Downloadable packs.** Dictionaries and the Sudachi tokenizer dictionary are packs installed
   from a hosted catalog. The app works without any pack; Japanese readings are then stored
   *pending* (without tokens) and tokenized once a pack arrives.
@@ -56,6 +58,7 @@ flowchart TB
     tok[":core:tokenizer"]
     dict[":core:dictionary"]
     packs[":core:packs"]
+    net[":core:network"]
     model[":core:model"]
   end
 
@@ -66,7 +69,7 @@ flowchart TB
   iosApp --> shared
 
   shared --> library & addreading & dictionaries
-  shared --> nav & ui & domain & data & db & tok & dict & packs & ds
+  shared --> nav & ui & domain & data & db & tok & dict & packs & net & ds
 
   library --> data & ds
   addreading --> domain & data & tok & ds
@@ -74,7 +77,7 @@ flowchart TB
 
   domain --> data & tok & dict & model
   data --> db & model
-  tok --> packs & model
+  tok --> packs & net & model
   dict --> packs & model
   packs --> model
   ui --> ds
@@ -90,7 +93,8 @@ convention plugins. Platform entry points only embed `:shared`.
 | `:core:domain` | Use cases: `AddReadingUseCase`, `TokenizePendingReadingsUseCase`, `LookupWordUseCase`, the saved-word use cases (`SaveWordUseCase`, `RemoveSavedWordUseCase`, `RestoreSavedWordUseCase`, `SetSavedWordNoteUseCase`), and `PendingTokenization`. |
 | `:core:data` | Repositories (`ReadingRepository`, `VocabularyRepository`, `UserRepository`); maps between Room entities and models. |
 | `:core:database` | Room `MonDatabase`, DAOs, schemas and migrations (KSP codegen). |
-| `:core:tokenizer` | `Tokenizer`, `TokenizerProvider`, and the Sudachi pack (`SudachiFormat`, `SudachiReader`). |
+| `:core:tokenizer` | `Tokenizer`, `TokenizerProvider`, the Sudachi pack (`SudachiFormat`, `SudachiReader`), the server's tokenizers (`RemoteTokenizerProvider`, `RemoteTokenizer`) and `CompositeTokenizerProvider`, which asks the pack first. |
+| `:core:network` | `MonApi`, the client of Mon's server, on Ktor; its models are generated from `contract/openapi.json`. |
 | `:core:dictionary` | `MonDictionary`, `DictionaryProvider`, the JMdict reader and `jmdict-sqlite` format. |
 | `:core:packs` | The generic pack system: catalog, download, install, remove. Knows no file format. |
 | `:core:ui` | Reusable content-aware Compose UI: `TokenizedText`, the look-up sheet, and the vocabulary pieces (`VocabWordCard`, `SentenceWithWord`, `JlptLevelChip`, `SheetNoteField`). Has no resources of its own. |
@@ -179,6 +183,16 @@ classDiagram
   class PackTokenizerProvider {
     <<internal>>
   }
+  class CompositeTokenizerProvider {
+    <<internal>>
+  }
+  class RemoteTokenizerProvider {
+    <<internal>>
+  }
+  class RemoteTokenizer {
+    <<internal>>
+  }
+  class MonApi
   class SudachiReader {
     <<internal>>
   }
@@ -238,8 +252,15 @@ classDiagram
   ReadingRepository <|.. RoomReadingRepository
   RoomReadingRepository --> MonDatabase
 
+  TokenizerProvider <|.. CompositeTokenizerProvider
+  CompositeTokenizerProvider --> PackTokenizerProvider : first
+  CompositeTokenizerProvider --> RemoteTokenizerProvider : otherwise
   TokenizerProvider <|.. PackTokenizerProvider
   PackTokenizerProvider --> PackManager
+  TokenizerProvider <|.. RemoteTokenizerProvider
+  RemoteTokenizerProvider --> MonApi
+  Tokenizer <|.. RemoteTokenizer
+  RemoteTokenizer --> MonApi
   Tokenizer <|.. SudachiReader
   CloseableReader <|.. SudachiReader
   PackFormat <|.. SudachiFormat
@@ -560,8 +581,8 @@ sequenceDiagram
 
 Koin. Each module registers its own Koin module, and all of them are listed in `:shared`
 (`Koin.kt`, `initKoin`); a new module must be added there. Platform differences are limited to
-`expect`/`actual` Koin modules (`packsModule`, the Sudachi format registration) and the
-`jvmAndAndroidMain` source set that holds the file, Ktor and SQLite code.
+`expect`/`actual` Koin modules (`packsModule`, the Sudachi format registration, the HTTP engine of
+`networkModule`) and the `jvmAndAndroidMain` source set that holds the file, Ktor and SQLite code.
 
 ## 8. Extending the app
 
@@ -569,5 +590,50 @@ Koin. Each module registers its own Koin module, and all of them are listed in `
 | --- | --- |
 | A screen | A feature module with a contract, view model and screen; register its Koin module in `initKoin`; add a `MonNavKey`, register it in `MonNavConfiguration`, add an `entry<...>` in `MonNavHost`. |
 | A word source or language | A `PackSource` in `:tools:pack-converter`, added to `SOURCES`; a new `Language` if needed. |
+| A language the server tokenizes | A tokenizer adapter and one line in `server/.../main.py` (see `server/README.md`); a `Language` entry in `:core:model`. The app needs no other change. |
 | A new kind of pack data | A format in its module, a capability interface extending `PackReader`, a provider that retries on `PackClosedException`, a use case, and the UI. |
 | A database change | Before release: update entities and `1.json`, delete the local database. After release: bump the `MonDatabase` version, add a `Migration` and a migration test. |
+
+## 9. The server
+
+Mon's server (`server/`) is its own architecture quantum: it deploys on its own and is designed
+for every client, including the web client and iOS, which have no local tokenizer (ADR 1). The app
+adapts to the contract it publishes (`contract/openapi.json`, ADR 4).
+
+```mermaid
+flowchart LR
+  subgraph App["App (Android, desktop)"]
+    comp["CompositeTokenizerProvider"]
+    pack["PackTokenizerProvider<br/>SudachiReader (offline)"]
+    remote["RemoteTokenizerProvider<br/>RemoteTokenizer"]
+    api["MonApi (:core:network)<br/>models generated from the contract"]
+    comp -->|first| pack
+    comp -->|otherwise| remote --> api
+  end
+  subgraph Server["Server (N stateless instances)"]
+    http["/v1/tokenize, /v1/tokenizers,<br/>/v1/dictionary"]
+    sudachi["SudachiPy (ja)"]
+    spacy["spaCy (de)"]
+    jmdict["JMdict (SQLite)"]
+    http --> sudachi & spacy & jmdict
+  end
+  data[("mon-data releases")]
+  api -->|HTTPS| http
+  pack -.->|packs, latest| data
+  Server -.->|packs pinned in data.lock.json,<br/>baked into the image| data
+```
+
+- **Which tokenizer.** An installed pack wins: it works offline and keeps the text on the device.
+  Otherwise the server's tokenizer for the language, as `GET /v1/tokenizers` lists it. The id the
+  server sends (`sudachipy-core@20260428`, `spacy-de_core_news_sm@3.8.0`) is stored in
+  `tokenizedWith`.
+- **When the server is down.** `RemoteTokenizerProvider` throws `TokenizerUnavailableException`,
+  so the reading stays pending, and checks `/ready` in the background (30 s, doubling to 5 min).
+  When the server answers, `changes` emits and `PendingTokenization` runs again, without a restart.
+- **When the server changes its tokenizer.** An answer with another tokenizer id is not used (the
+  tokens would be stored under the wrong id); the provider forgets the list and emits `changes`.
+- **Same tokens on both sides.** The server uses the same Sudachi dictionary file as the app (ADR 3).
+  `TokenizeContractTest` compares the app's Sudachi with the server's fixtures when the pack is on
+  the machine. Known difference: the reading of a number joined across a separator ("3,000").
+- **Long texts.** `RemoteTokenizer` sends at most 50,000 characters per request, split at line
+  breaks; the server splits further for Sudachi's input limit.
