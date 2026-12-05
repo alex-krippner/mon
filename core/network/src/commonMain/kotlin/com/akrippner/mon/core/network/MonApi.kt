@@ -31,7 +31,8 @@ import kotlinx.serialization.json.jsonPrimitive
  * shipped client would send its users' texts to whoever holds that name next.
  *
  * Null until the domain exists: the app then uses installed packs only. For development, the system
- * property `mon.apiUrl` or the environment variable `MON_API_URL` (desktop) sets it.
+ * property `mon.apiUrl` sets it (the Android debug build does, from `-Pmon.apiUrl`), and so does
+ * the environment variable `MON_API_URL` on desktop.
  */
 val MON_API_URL: String? = null
 
