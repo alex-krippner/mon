@@ -1,5 +1,12 @@
 package com.akrippner.mon.core.network
 
+import com.akrippner.mon.core.network.api.model.AccountDto
+import com.akrippner.mon.core.network.api.model.DevSignInRequest
+import com.akrippner.mon.core.network.api.model.GoogleSignInRequest
+import com.akrippner.mon.core.network.api.model.RefreshRequest
+import com.akrippner.mon.core.network.api.model.SessionResponse
+import com.akrippner.mon.core.network.api.model.SyncRequest
+import com.akrippner.mon.core.network.api.model.SyncResponse
 import com.akrippner.mon.core.network.api.model.TokenizeRequest
 import com.akrippner.mon.core.network.api.model.TokenizeResponse
 import com.akrippner.mon.core.network.api.model.TokenizerDto
@@ -9,6 +16,8 @@ import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -61,6 +70,71 @@ class MonApi internal constructor(private val client: HttpClient, baseUrl: Strin
   /** The languages the server can tokenize, with the tokenizer id each answer will carry. */
   suspend fun tokenizers(): List<TokenizerDto> =
     call { client.get("$base/v1/tokenizers") }.decode<TokenizersResponse>().tokenizers
+
+  /** Signs in with a Google ID token (ADR 9) and returns the server's own tokens. */
+  suspend fun signInWithGoogle(idToken: String): SessionResponse =
+    call {
+        client.post("$base/v1/auth/google") {
+          contentType(ContentType.Application.Json)
+          setBody(GoogleSignInRequest(idToken = idToken))
+        }
+      }
+      .decode()
+
+  /**
+   * Signs in a named account without Google. Only a server started for local development takes it
+   * (ADR 9): any other answers 404.
+   */
+  suspend fun signInForDevelopment(name: String): SessionResponse =
+    call {
+        client.post("$base/v1/auth/dev") {
+          contentType(ContentType.Application.Json)
+          setBody(DevSignInRequest(name = name))
+        }
+      }
+      .decode()
+
+  /**
+   * New tokens for [refreshToken], which is used up. A 401 [ApiRequestException] means the session
+   * is over: sign in again.
+   */
+  suspend fun refresh(refreshToken: String): SessionResponse =
+    call {
+        client.post("$base/v1/auth/refresh") {
+          contentType(ContentType.Application.Json)
+          setBody(RefreshRequest(refreshToken = refreshToken))
+        }
+      }
+      .decode()
+
+  /** Ends the session of [refreshToken] on the server. */
+  suspend fun signOut(refreshToken: String) {
+    call {
+      client.post("$base/v1/auth/sign-out") {
+        contentType(ContentType.Application.Json)
+        setBody(RefreshRequest(refreshToken = refreshToken))
+      }
+    }
+  }
+
+  suspend fun account(accessToken: String): AccountDto =
+    call { client.get("$base/v1/account") { bearerAuth(accessToken) } }.decode()
+
+  /** Deletes the account and everything synced to it. */
+  suspend fun deleteAccount(accessToken: String) {
+    call { client.delete("$base/v1/account") { bearerAuth(accessToken) } }
+  }
+
+  /** Pushes local changes and pulls the next page of the account's changes (ADR 10). */
+  suspend fun sync(accessToken: String, request: SyncRequest): SyncResponse =
+    call {
+        client.post("$base/v1/sync") {
+          bearerAuth(accessToken)
+          contentType(ContentType.Application.Json)
+          setBody(request)
+        }
+      }
+      .decode()
 
   /** Whether the server answers and has loaded its tokenizers. Never throws, except to cancel. */
   suspend fun ready(): Boolean =
@@ -153,4 +227,8 @@ class ApiRequestException(
   cause: Throwable? = null,
   /** The problem `type`, e.g. "unsupported-language", if the server sent one. */
   val type: String? = null,
-) : Exception("$message ($status${type?.let { ", $it" } ?: ""})", cause)
+) : Exception("$message ($status${type?.let { ", $it" } ?: ""})", cause) {
+  /** The access token is missing, expired or revoked, or the refresh token is no longer valid. */
+  val isUnauthorized: Boolean
+    get() = status == 401
+}

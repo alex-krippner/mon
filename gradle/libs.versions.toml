@@ -26,8 +26,15 @@ ksp = "2.3.5"
 jetbrains-navigation3 = "1.1.1"
 kotlinx-serialization = "1.8.1"
 openapi-generator = "7.28.0"
+androidx-work = "2.10.1"
+androidx-credentials = "1.5.0"
+googleid = "1.1.1"
 
 [libraries]
+androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "androidx-work" }
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "androidx-credentials" }
+androidx-credentials-playServices = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "androidx-credentials" }
+googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
 android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "agp"}
 kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin"}
 compose-gradlePlugin = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref ="composeMultiplatform"}

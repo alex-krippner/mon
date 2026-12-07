@@ -31,9 +31,13 @@ interface LocalSyncStore {
 
   /**
    * Binds the local data to [accountId]. Data from before the first sign-in joins the account and
-   * is pushed; data of another account is deleted first.
+   * is pushed. Returns false, and changes nothing, when the data belongs to another account:
+   * [switchAccount] replaces it.
    */
-  suspend fun bindAccount(accountId: String)
+  suspend fun bindAccount(accountId: String): Boolean
+
+  /** Deletes the data of the account this device was bound to, and binds it to [accountId]. */
+  suspend fun switchAccount(accountId: String)
 
   /** Deletes the synced data from this device and forgets the account. */
   suspend fun clearAccountData()

@@ -228,16 +228,22 @@ internal class RoomSyncStore(
     )
   }
 
-  override suspend fun bindAccount(accountId: String) {
+  override suspend fun bindAccount(accountId: String): Boolean {
     val state = stateRow()
-    when (state.accountId) {
-      accountId -> return
-      null -> syncDao.putState(state.copy(accountId = accountId, cursor = 0, lastError = null))
-      else -> {
-        syncDao.clearAccountData()
-        syncDao.putState(stateRow().copy(accountId = accountId, cursor = 0, lastError = null))
+    return when (state.accountId) {
+      accountId -> true
+      null -> {
+        syncDao.putState(state.copy(accountId = accountId, cursor = 0, lastError = null))
+        true
       }
+      else -> false
     }
+  }
+
+  override suspend fun switchAccount(accountId: String) {
+    stateRow()
+    syncDao.clearAccountData()
+    syncDao.putState(stateRow().copy(accountId = accountId, cursor = 0, lastError = null))
   }
 
   override suspend fun clearAccountData() {

@@ -197,15 +197,26 @@ class RoomSyncStoreTest {
   }
 
   @Test
-  fun signingInAsAnotherAccountClearsTheOldData() = runTest {
+  fun switchingAccountsClearsTheOldData() = runTest {
     addReading()
-    store.bindAccount("a")
+    assertTrue(store.bindAccount("a"))
     assertEquals(1, readings.observeReadingSummaries().first().size) // Joins the first account.
 
-    store.bindAccount("b")
+    store.switchAccount("b")
 
     assertEquals(0, readings.observeReadingSummaries().first().size)
     assertEquals("b", store.state().accountId)
+  }
+
+  @Test
+  fun bindingToAnotherAccountChangesNothing() = runTest {
+    addReading()
+    store.bindAccount("a")
+
+    assertFalse(store.bindAccount("b"))
+
+    assertEquals("a", store.state().accountId)
+    assertEquals(1, readings.observeReadingSummaries().first().size)
   }
 
   @Test
