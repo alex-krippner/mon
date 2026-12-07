@@ -80,7 +80,8 @@ class SyncEngine(
         } catch (e: ApiRequestException) {
           // Never the request body: it holds the user's texts (AGENTS.md).
           log.w { "The server refused a sync: ${e.status} ${e.type}" }
-          SyncOutcome.Failed(SyncError.Rejected)
+          // A 401 that is left after the token was refreshed once means the account is gone.
+          SyncOutcome.Failed(if (e.isUnauthorized) SyncError.SignedOut else SyncError.Rejected)
         }
       store.recordResult(now(), (outcome as? SyncOutcome.Failed)?.error?.name)
       outcome

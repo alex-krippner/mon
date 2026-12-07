@@ -8,6 +8,7 @@ import com.akrippner.mon.core.data.UserRepository
 import com.akrippner.mon.core.database.MonDatabase
 import com.akrippner.mon.core.database.MonDatabaseConstructor
 import com.akrippner.mon.core.model.data.Language
+import com.akrippner.mon.core.model.data.MAX_TITLE_LENGTH
 import com.akrippner.mon.core.model.data.MonToken
 import com.akrippner.mon.core.model.data.NewSavedWord
 import com.akrippner.mon.core.model.data.SentenceRef
@@ -16,6 +17,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
@@ -212,10 +214,44 @@ class RoomSyncStoreTest {
   fun bindingToAnotherAccountChangesNothing() = runTest {
     addReading()
     store.bindAccount("a")
+    val device = store.state().deviceId
 
     assertFalse(store.bindAccount("b"))
 
     assertEquals("a", store.state().accountId)
+    assertEquals(device, store.state().deviceId)
+    assertEquals(1, readings.observeReadingSummaries().first().size)
+  }
+
+  @Test
+  fun aTitleThatTheServerWouldRefuseIsCut() = runTest {
+    val id =
+      readings.addReading(
+        title = "あ".repeat(MAX_TITLE_LENGTH + 50),
+        text = "猫。",
+        translation = "",
+        sourceLanguage = Language.JAPANESE,
+        translationLanguage = Language.ENGLISH,
+        analysis = null,
+      )
+
+    assertEquals(MAX_TITLE_LENGTH, readings.observeReadingSummaries().first().single().title.length)
+    assertEquals(id, readings.observeReadingSummaries().first().single().id)
+  }
+
+  @Test
+  fun renewingTheDeviceIdKeepsTheAccountAndTheData() = runTest {
+    addReading()
+    store.bindAccount("a")
+    val before = store.state()
+
+    store.renewDeviceId()
+
+    val after = store.state()
+    assertNotEquals(before.deviceId, after.deviceId)
+    assertEquals(before.accountId, after.accountId)
+    assertEquals(before.cursor, after.cursor)
+    assertEquals(before.pending, after.pending)
     assertEquals(1, readings.observeReadingSummaries().first().size)
   }
 

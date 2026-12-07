@@ -16,6 +16,7 @@ import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -131,6 +132,11 @@ class MonApi internal constructor(private val client: HttpClient, baseUrl: Strin
         client.post("$base/v1/sync") {
           bearerAuth(accessToken)
           contentType(ContentType.Application.Json)
+          // A reading can be several MB; the default 60 s would fail it for good on a slow link.
+          timeout {
+            requestTimeoutMillis = SYNC_REQUEST_TIMEOUT_MS
+            socketTimeoutMillis = SYNC_REQUEST_TIMEOUT_MS
+          }
           setBody(request)
         }
       }
@@ -194,6 +200,7 @@ class MonApi internal constructor(private val client: HttpClient, baseUrl: Strin
     const val MAX_TEXT_CHARS = 50_000
 
     // Timeout, rate limit; 5xx includes 503 (starting or at capacity).
+    private const val SYNC_REQUEST_TIMEOUT_MS = 300_000L
     private val RETRYABLE = setOf(408, 429)
     private val PERMANENT_PROBLEMS = setOf("tokenizer-failed")
   }

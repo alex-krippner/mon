@@ -18,6 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -98,6 +99,24 @@ class AccountSyncTest {
     assertEquals("dev-alex", store.state().accountId)
     assertEquals(AccountState.SignedIn("dev-alex", null), accounts.state.value)
     assertEquals(1, scheduler.requests)
+    assertEquals(1, readingCount())
+  }
+
+  // The server leaves a device's own records out of what it sends back. A device that signs out and
+  // in again has lost them locally, so it must not look like the device that wrote them.
+  @Test
+  fun aDeviceThatSignsInAgainGetsItsOwnEarlierRecordsBack() = runTest {
+    accountSync.signInForDevelopment("alex")
+    addReading()
+    assertEquals(SyncOutcome.Done, accountSync.syncNow())
+    val before = store.state().deviceId
+    accountSync.signOut()
+    assertEquals(0, readingCount())
+
+    accountSync.signInForDevelopment("alex")
+    assertEquals(SyncOutcome.Done, accountSync.syncNow())
+
+    assertNotEquals(before, store.state().deviceId)
     assertEquals(1, readingCount())
   }
 

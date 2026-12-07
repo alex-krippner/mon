@@ -128,7 +128,7 @@ abstract class SyncDao {
 
   /**
    * Deletes the synced data (readings with their tokens and usage, saved words, review logs) and
-   * forgets the account and the cursor. The device id stays.
+   * forgets the account and the cursor. The device id stays until the next sign-in renews it.
    */
   @Transaction
   open suspend fun clearAccountData() {

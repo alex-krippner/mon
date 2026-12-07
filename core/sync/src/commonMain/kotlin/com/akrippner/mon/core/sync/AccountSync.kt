@@ -75,6 +75,7 @@ class AccountSync(
       }
       store.switchAccount(accountId)
     }
+    store.renewDeviceId()
     scheduler.requestSync()
   }
 

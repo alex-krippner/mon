@@ -1,5 +1,6 @@
 package com.akrippner.mon.core.sync
 
+import co.touchlab.kermit.Logger
 import com.akrippner.mon.core.account.AccountManager
 import com.akrippner.mon.core.account.AccountState
 import com.akrippner.mon.core.data.sync.LocalSyncStore
@@ -7,6 +8,7 @@ import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
@@ -86,6 +88,7 @@ class CoroutineSyncScheduler(
   private val random: Random = Random.Default,
 ) : SyncScheduler {
   private val requests = Channel<Unit>(Channel.CONFLATED)
+  private val log = Logger.withTag("Sync")
 
   override fun requestSync() {
     requests.trySend(Unit)
@@ -96,7 +99,16 @@ class CoroutineSyncScheduler(
     scope.launch {
       var failures = 0
       while (true) {
-        val outcome = engine.sync()
+        // An error the engine does not know (the database, say) must not end the loop for good.
+        val outcome =
+          try {
+            engine.sync()
+          } catch (e: CancellationException) {
+            throw e
+          } catch (e: Exception) {
+            log.w(e) { "Sync failed unexpectedly" }
+            SyncOutcome.Failed(SyncError.Offline)
+          }
         val wait =
           if (outcome is SyncOutcome.Failed && outcome.error.retryable) {
             failures++

@@ -246,6 +246,10 @@ internal class RoomSyncStore(
     syncDao.putState(stateRow().copy(accountId = accountId, cursor = 0, lastError = null))
   }
 
+  override suspend fun renewDeviceId() {
+    syncDao.putState(stateRow().copy(deviceId = newId()))
+  }
+
   override suspend fun clearAccountData() {
     stateRow()
     syncDao.clearAccountData()

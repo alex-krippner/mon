@@ -6,8 +6,8 @@ import androidx.room.PrimaryKey
 /**
  * Where this device is in syncing (ADR 10). There is one row, with [id] [SyncStateEntity.ROW].
  *
- * @property deviceId A UUID made once per installation; the server leaves this device's own changes
- *   out of what it sends back.
+ * @property deviceId A UUID made again at every sign-in; the server leaves this device's own
+ *   changes out of what it sends back, so it must never outlive the data it was used with.
  * @property accountId The account the local data belongs to, or null before the first sign-in.
  * @property cursor The cursor of the server's last answer; 0 before the first sync.
  * @property lastSyncedAt When the last sync finished, in milliseconds since epoch, or null.

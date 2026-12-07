@@ -41,6 +41,13 @@ interface LocalSyncStore {
 
   /** Deletes the synced data from this device and forgets the account. */
   suspend fun clearAccountData()
+
+  /**
+   * Gives this device a new id. The server leaves a device's own records out of what it sends back,
+   * so an id that outlived the data it was used with (signed out and in again, a database a backup
+   * copied to a second phone) would hide records this device needs. A sign-in calls it.
+   */
+  suspend fun renewDeviceId()
 }
 
 /**
