@@ -14,9 +14,10 @@ last-write-wins (ADR 10) would drop one review.
 - **The synced record is the review log**: `{id, wordId, rating (1–4), reviewedAt, durationMs}`. Logs
   are created once and never edited, so they never conflict: syncing is a union.
 - **The card state is derived** on the device by replaying a word's logs in `(reviewedAt, id)`
-  order through FSRS. It is cached in a local, not synced `review_card` table and recomputed for a
-  word whenever its logs change, locally or from a pull. Two devices with the same logs compute the
-  same state.
+  order through FSRS. It is computed on demand whenever the review queue is read (a few hundred
+  words replay in well under a millisecond each); there is no stored card state to keep in step.
+  Two devices with the same logs compute the same state. A cache table can be added later if
+  collections grow large; it would never be synced.
 - **FSRS-5 with its default parameters**, implemented in plain Kotlin in `:core:domain`
   (`Fsrs.kt`, about 100 lines, no library): desired retention 0.9, intervals in days, at most 36,500
   days. Again schedules the word ten minutes later, so it comes back in the same session. Elapsed time

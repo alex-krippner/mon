@@ -44,7 +44,7 @@ outage stops sync and sign-in, never tokenizing.
 | Convergence | conflict tests: same word on two devices, delete vs edit, stale push, pagination | `tests/unit/test_sync_service.py`, `tests/postgres/test_sync_scenarios.py`, `:core:sync` tests |
 | Interoperability | `contract/openapi.json` matches the code | CI drift check |
 | Schema integrity | `alembic upgrade head` builds exactly the SQLAlchemy metadata | `tests/postgres/test_migrations.py` |
-| Security | expired, forged, wrong-audience and replayed tokens are refused; refresh reuse revokes the family | `tests/unit/test_account_service.py`, `tests/adapters/test_tokens.py` |
+| Security | expired, forged, wrong-audience and replayed tokens are refused; refresh reuse revokes the family | `tests/unit/test_account_service.py`, `tests/adapters/test_account_tokens.py` |
 | Privacy | no request body, token or e-mail in logs | `tests/api/test_logging_privacy.py` |
 
 ## Phases
@@ -62,7 +62,7 @@ Each phase is one commit and leaves everything green: server
 3. **Hosting as code.** Deferred to the first deploy (the database server, its volume and backups
    join ADR 7's setup then). M2 runs locally: `server/scripts/dev.sh --db` starts Postgres in Docker.
 4. **App: local schema.** `updatedAt`, `deletedAt`, `dirty`, `syncVersion` on readings and saved
-   words; `review_log`, `review_card`, `sync_state`; soft deletes in the repositories; derived
+   words; `review_log`, `sync_state`; soft deletes in the repositories; derived
    saved word ids; queries hide tombstones and orphans.
 5. **App: accounts and sync engine.** `MonApi` auth and sync calls, `:core:account` (session,
    token refresh, token storage, Google sign-in on Android and desktop), `:core:sync` (engine,
