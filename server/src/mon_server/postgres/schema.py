@@ -102,7 +102,7 @@ sync_records = Table(
     Column("deleted", Boolean, nullable=False),
     Column("device_id", Text, nullable=False),  # the device that wrote this version
     Column("size_bytes", Integer, nullable=False),
-    Column("data", JSONB),
+    Column("data", JSONB(none_as_null=True)),
     PrimaryKeyConstraint("account_id", "collection", "id"),
     Index(None, "account_id", "version"),
 )

@@ -3,7 +3,7 @@ cap on requests in flight (503 + Retry-After). Plain ASGI middleware with no hos
 configuration, so the same limits hold on any host.
 
 Only API routes (/v1/...) are rate limited and counted in flight; health checks and metrics must
-always answer. The body size cap applies to every route.
+always answer. The body size cap applies to every route; a route can have its own cap.
 
 The rate limit is in memory, so it is per instance: with N machines a client gets up to N times
 the limit. Good enough without logins; a shared store (or an edge proxy) would make it global.
@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -40,18 +40,27 @@ async def _reject(
 
 
 class BodySizeLimit:
-    """413 for a body above `max_bytes`, by Content-Length or, without one, while reading."""
+    """413 for a body above `max_bytes` (or the path's own cap in `per_path`), by Content-Length
+    or, without one, while reading."""
 
-    def __init__(self, app: ASGIApp, max_bytes: int, metrics: Metrics) -> None:
-        self.app, self.max_bytes, self.metrics = app, max_bytes, metrics
+    def __init__(
+        self,
+        app: ASGIApp,
+        max_bytes: int,
+        metrics: Metrics,
+        per_path: Mapping[str, int] | None = None,
+    ) -> None:
+        self.app, self.default_max_bytes, self.metrics = app, max_bytes, metrics
+        self.per_path = dict(per_path or {})
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
+        max_bytes = self.per_path.get(scope["path"], self.default_max_bytes)
         length = dict(scope["headers"]).get(b"content-length")
-        if length is not None and length.isdigit() and int(length) > self.max_bytes:
-            await self._too_large(scope, receive, send)
+        if length is not None and length.isdigit() and int(length) > max_bytes:
+            await self._too_large(scope, receive, send, max_bytes)
             return
 
         # A streamed body has no Content-Length. Once it passes the cap, answer 413 here and tell
@@ -66,9 +75,9 @@ class BodySizeLimit:
             message = await receive()
             if message["type"] == "http.request":
                 received += len(message.get("body", b""))
-                if received > self.max_bytes:
+                if received > max_bytes:
                     rejected = True
-                    await self._too_large(scope, receive, send)
+                    await self._too_large(scope, receive, send, max_bytes)
                     return {"type": "http.disconnect"}
             return message
 
@@ -82,7 +91,7 @@ class BodySizeLimit:
             if not rejected:
                 raise
 
-    async def _too_large(self, scope: Scope, receive: Receive, send: Send) -> None:
+    async def _too_large(self, scope: Scope, receive: Receive, send: Send, max_bytes: int) -> None:
         self.metrics.rejected.labels("body_too_large").inc()
         await _reject(
             scope,
@@ -92,7 +101,7 @@ class BodySizeLimit:
                 type="request-too-large",
                 title="Request too large",
                 status=413,
-                detail=f"The body may be at most {self.max_bytes} bytes; split the text.",
+                detail=f"The body may be at most {max_bytes} bytes; send less at once.",
             ),
         )
 

@@ -48,6 +48,9 @@ from mon_server.dictionary.domain import Source
 from mon_server.dictionary.ports import DictionaryRepository
 from mon_server.dictionary.service import LookupService
 from mon_server.postgres.engine import create_database_engine
+from mon_server.sync.adapters import http as sync_http
+from mon_server.sync.adapters.postgres import PostgresSyncRepository
+from mon_server.sync.service import SyncService
 from mon_server.tokenize.adapters import http as tokenize_http
 from mon_server.tokenize.adapters.catalog import StaticCatalog
 from mon_server.tokenize.adapters.spacy import SpacyTokenizer
@@ -112,21 +115,24 @@ class Services:
     lookup: LookupService
     # None without a database: their routes answer 503 not-configured (ADR 6).
     accounts: AccountService | None = None
+    sync: SyncService | None = None
     close: Callable[[], None] = _noop
 
 
 def build_services(settings: Settings) -> Services:
-    accounts = None
+    accounts = sync = None
     close = _noop
     if settings.database_url:
         # Lazy: no connection is made here, so a database outage never delays readiness.
         engine = create_database_engine(settings.database_url, settings.database_pool_size)
         accounts = build_account_service(settings, engine)
+        sync = SyncService(PostgresSyncRepository(engine))
         close = engine.dispose
     return Services(
         tokenize=TokenizeService(StaticCatalog(build_tokenizers(settings))),
         lookup=LookupService(StaticDictionaryCatalog(build_dictionaries(settings))),
         accounts=accounts,
+        sync=sync,
         close=close,
     )
 
@@ -185,6 +191,7 @@ def create_app(
         app.state.tokenize_service = built.tokenize
         app.state.lookup_service = built.lookup
         app.state.account_service = built.accounts
+        app.state.sync_service = built.sync
         if built.accounts is not None:
             app.state.authenticate = authenticator(built.accounts)
         app.state.close_services = built.close
@@ -223,13 +230,19 @@ def create_app(
     app.include_router(tokenize_http.router)
     app.include_router(dictionary_http.router)
     app.include_router(accounts_http.router)
+    app.include_router(sync_http.router)
 
     # Added inside out: the last one added is the outermost. The request log sees everything, also
     # what the limits reject. The rate limit comes before the body cap, so a request too large is
     # counted too; gzip is the innermost.
     app.add_middleware(GZipMiddleware, minimum_size=1024)
     app.add_middleware(InFlightLimit, max_in_flight=settings.max_in_flight, metrics=app_metrics)
-    app.add_middleware(BodySizeLimit, max_bytes=settings.max_body_bytes, metrics=app_metrics)
+    app.add_middleware(
+        BodySizeLimit,
+        max_bytes=settings.max_body_bytes,
+        metrics=app_metrics,
+        per_path={"/v1/sync": settings.max_sync_body_bytes},
+    )
     app.add_middleware(
         RateLimit,
         limiter=RateLimiter(settings.rate_limit_per_minute),
