@@ -1,7 +1,7 @@
 package com.akrippner.mon.core.data
 
-import com.akrippner.mon.core.data.internal.newId
 import com.akrippner.mon.core.data.internal.nowMillis
+import com.akrippner.mon.core.data.internal.savedWordId
 import com.akrippner.mon.core.data.internal.toStoredNote
 import com.akrippner.mon.core.data.mapper.toDomain
 import com.akrippner.mon.core.data.mapper.toEntity
@@ -47,15 +47,20 @@ internal class RoomVocabularyRepository(
     savedWordDao.observeById(id).map { it?.toDomain() }
 
   override suspend fun save(word: NewSavedWord): SavedWord =
-    savedWordDao.saveIfAbsent(word.toEntity(id = newId(), savedAt = nowMillis())).toDomain()
+    savedWordDao
+      .saveIfAbsent(
+        word.toEntity(id = savedWordId(word.readingId, word.dictionaryForm), savedAt = nowMillis())
+      )
+      .toDomain()
 
-  override suspend fun remove(id: String): SavedWord? = savedWordDao.remove(id)?.toDomain()
+  override suspend fun remove(id: String): SavedWord? =
+    savedWordDao.remove(id, nowMillis())?.toDomain()
 
   override suspend fun restore(word: SavedWord) {
-    savedWordDao.insertOrReplace(word.toEntity())
+    savedWordDao.restore(word.toEntity(), nowMillis())
   }
 
   override suspend fun setNote(id: String, note: String?) {
-    savedWordDao.setNote(id, note.toStoredNote())
+    savedWordDao.setNote(id, note.toStoredNote(), nowMillis())
   }
 }

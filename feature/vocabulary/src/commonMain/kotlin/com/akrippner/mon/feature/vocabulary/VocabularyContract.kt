@@ -60,6 +60,9 @@ enum class VocabularyError {
 sealed interface VocabularyIntent {
   data object Back : VocabularyIntent
 
+  /** Review the due words. */
+  data object Review : VocabularyIntent
+
   data class QueryChanged(val query: String) : VocabularyIntent
 
   data class LevelToggled(val level: JlptLevel) : VocabularyIntent
@@ -86,6 +89,8 @@ sealed interface VocabularyIntent {
 
 sealed interface VocabularyEffect {
   data object Close : VocabularyEffect
+
+  data object OpenReview : VocabularyEffect
 
   data class OpenReadingVocabulary(val readingId: String) : VocabularyEffect
 

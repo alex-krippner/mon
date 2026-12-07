@@ -18,7 +18,17 @@ docs: `/docs` on a running server. JSON is camelCase; errors are `application/pr
 | `GET /v1/tokenizers` | The languages it can tokenize, and the `tokenizerId` each answer carries (store it with the tokens). |
 | `GET /v1/dictionary/{term}?source=ja&gloss=en&surface=&reading=` | JMdict entries, best match first, each with its source's attribution (CC BY-SA 4.0, must be shown). |
 | `GET /v1/dictionaries` | The dictionaries and their language pairs. |
+| `POST /v1/auth/google` `{idToken}` | Signs in with a Google ID token; `{account, accessToken, accessTokenExpiresIn, refreshToken}` (ADR 9). |
+| `POST /v1/auth/dev` `{name}` | Signs in a named account without Google, for local development. 404 unless the server runs with `MON_DEV_SIGN_IN=true` (ADR 9). |
+| `POST /v1/auth/refresh` `{refreshToken}` | New tokens; the refresh token is used up. Reusing an old one revokes the session. |
+| `POST /v1/auth/sign-out` `{refreshToken}` | Ends the session. |
+| `GET /v1/account`, `DELETE /v1/account` | The signed-in account (`Authorization: Bearer`); deleting removes everything synced to it. |
+| `POST /v1/sync` | Push changes and pull other devices' changes (ADR 10, [docs/sync.md](../docs/sync.md)). Body at most 16 MB. |
 | `GET /health`, `GET /ready`, `GET /metrics` | Liveness, readiness (models loaded), Prometheus metrics. |
+
+Without `MON_DATABASE_URL` the account and sync routes answer `503 not-configured`; when Postgres
+is down, `503 database-unavailable`. Tokenizing and lookups never need the database (ADR 6).
+`401` means the access token is missing, expired or revoked.
 
 Retry on `429` and `503` after `Retry-After` seconds, and on timeouts. `400` means the language
 (pair) is not offered, `413` a body above 512 KB, `422` an invalid request.
@@ -82,10 +92,21 @@ from `data.lock.json`. `MON_HOST` and `MON_PORT` change where it listens (defaul
 Run the server, then a client against it. The app has no server URL by default, so it uses its
 installed packs only.
 
-- **Desktop:** `MON_API_URL=http://localhost:8080 ./gradlew :desktopApp:run`
-- **Android emulator:** `./gradlew :androidApp:installDebug -Pmon.apiUrl=http://10.0.2.2:8080`
-  (`10.0.2.2` is the emulator's name for your computer). To keep the URL, put `mon.apiUrl=...` in
-  `~/.gradle/gradle.properties`.
+For accounts and sync too, start the server with a database: `scripts/dev.sh --db` runs Postgres 17
+in Docker (container `mon-dev-postgres`, data in the volume `mon-dev-pgdata`, port 55432 or
+`MON_DB_PORT`), applies the migrations, and sets `MON_JWT_SECRET` and `MON_DEV_SIGN_IN=true`. It
+needs Docker (`brew install colima docker && colima start`). `scripts/dev.sh --reset-db` deletes
+that database. With your own Postgres, set `MON_DATABASE_URL` and no container is started.
+
+- **Desktop:** `MON_API_URL=http://localhost:8080 MON_DEV_SIGN_IN=1 ./gradlew :desktopApp:run`
+- **Android emulator:**
+  `./gradlew :androidApp:installDebug -Pmon.apiUrl=http://10.0.2.2:8080 -Pmon.devSignIn=true`
+  (`10.0.2.2` is the emulator's name for your computer). To keep the settings, put
+  `mon.apiUrl=...` in `~/.gradle/gradle.properties`.
+- **Signing in:** Library → Account. With the flags above the screen offers "Sign in as this name"
+  next to Google; the same name on two devices is the same account. Real Google sign-in needs
+  OAuth client ids (`MON_GOOGLE_CLIENT_IDS` on the server, `-Pmon.googleServerClientId` for
+  Android, `MON_GOOGLE_DESKTOP_CLIENT_ID`/`_SECRET` for the desktop); see ADR 9.
 - **A phone on a USB cable:** `adb reverse tcp:8080 tcp:8080`, then
   `-Pmon.apiUrl=http://localhost:8080`. On a device, `localhost` is the device itself, so this
   works only with `adb reverse`.
@@ -98,6 +119,10 @@ installed packs only.
 
 Only debug builds take the URL and allow plain `http`; a release build has neither. The pack
 catalog and the pack downloads still come from GitHub, so the app needs internet for those.
+
+Load tests (k6, a local server; not in CI): `k6 run -e BASE_URL=... loadtest/smoke.js` for
+tokenizing, and `loadtest/sync.js` for sync (it uses the dev sign-in, so start the server with
+`scripts/dev.sh --db`, and raise `MON_RATE_LIMIT_PER_MINUTE`: every virtual user shares one IP).
 
 With Docker (packs baked in): `docker build -t mon-server . && docker run -p 8080:8080 mon-server`.
 
@@ -113,6 +138,17 @@ uv run python scripts/make_fixtures.py     # after changing tokens; review and c
 
 Settings are environment variables (`MON_DATA_DIR`, `MON_MAX_IN_FLIGHT`, `MON_MAX_BODY_BYTES`,
 `MON_RATE_LIMIT_PER_MINUTE`, `MON_TRUSTED_PROXY_HOPS`, `MON_LOG_LEVEL`; see `core/config.py`).
+Accounts and sync add `MON_DATABASE_URL` (`postgresql+psycopg://…`), `MON_DATABASE_POOL_SIZE`,
+`MON_JWT_SECRET` (and `MON_JWT_PREVIOUS_SECRETS` while rotating), `MON_GOOGLE_CLIENT_IDS` (a
+JSON list: the web client the Android app uses and the desktop client), `MON_ACCESS_TOKEN_MINUTES`,
+`MON_REFRESH_TOKEN_DAYS` and `MON_MAX_SYNC_BODY_BYTES`. None of them is ever committed.
+`MON_DEV_SIGN_IN=true` turns on the sign-in without Google (the server warns at start): local
+development only, never on a deployed server.
+
+The database: `uv run python -m mon_server.postgres.migrate` applies the Alembic migrations (the
+deploy runs it before starting the new version). Tests marked `postgres` use
+`MON_TEST_DATABASE_URL`, or start Postgres with Testcontainers (Docker); without either they are
+skipped locally, and CI sets `MON_REQUIRE_POSTGRES=1` so they can't be skipped there.
 
 ## Data
 

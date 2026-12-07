@@ -6,6 +6,7 @@
         <item quantity="other">%1$s · %2$d words</item>
     </plurals>
     <string name="vocabulary_back">Back</string>
+    <string name="vocabulary_review">Review</string>
     <string name="vocabulary_search_placeholder">Search words…</string>
     <string name="vocabulary_filter_all">All</string>
     <plurals name="vocabulary_group_count">

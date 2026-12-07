@@ -9,6 +9,7 @@ import com.akrippner.mon.core.database.dao.ReadingUsageDao
 import com.akrippner.mon.core.database.entity.ReadingEntity
 import com.akrippner.mon.core.database.entity.ReadingUsageEntity
 import com.akrippner.mon.core.model.data.Language
+import com.akrippner.mon.core.model.data.MAX_TITLE_LENGTH
 import com.akrippner.mon.core.model.data.PendingReading
 import com.akrippner.mon.core.model.data.Reading
 import com.akrippner.mon.core.model.data.ReadingSummary
@@ -56,7 +57,7 @@ internal class RoomReadingRepository(
         ReadingEntity(
           id = readingId,
           userId = userRepository.currentUserId(),
-          title = title,
+          title = title.take(MAX_TITLE_LENGTH),
           text = text,
           translation = translation,
           sourceLanguage = sourceLanguage.tag,
@@ -82,7 +83,7 @@ internal class RoomReadingRepository(
     )
 
   override suspend fun deleteReading(readingId: String) {
-    readingDao.deleteById(readingId)
+    readingDao.deleteById(readingId, nowMillis())
   }
 
   override suspend fun recordReadingOpened(readingId: String) {
