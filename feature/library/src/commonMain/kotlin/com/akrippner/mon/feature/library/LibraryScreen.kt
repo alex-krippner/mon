@@ -21,9 +21,14 @@ import com.akrippner.mon.core.designsystem.component.FabPosition
 import com.akrippner.mon.core.designsystem.component.FloatingActionButton
 import com.akrippner.mon.core.designsystem.component.Scaffold
 import com.akrippner.mon.core.designsystem.component.TextListItem
+import com.akrippner.mon.core.designsystem.component.YomuIconButton
 import com.akrippner.mon.core.designsystem.conditional
+import com.akrippner.mon.core.designsystem.icon.Icon
+import com.akrippner.mon.core.designsystem.icon.IconSize
+import com.akrippner.mon.core.designsystem.icon.MonIcon
 import com.akrippner.mon.core.designsystem.theme.MonTheme
 import com.akrippner.mon.feature.library.generated.resources.Res
+import com.akrippner.mon.feature.library.generated.resources.library_account
 import com.akrippner.mon.feature.library.generated.resources.library_all_texts
 import com.akrippner.mon.feature.library.generated.resources.library_error_load_failed
 import com.akrippner.mon.feature.library.generated.resources.library_title
@@ -42,6 +47,16 @@ fun LibraryScreen(state: LibraryState, onIntent: (LibraryIntent) -> Unit) {
 
   Scaffold(
     title = stringResource(Res.string.library_title),
+    topBarActions = {
+      YomuIconButton(onClick = { onIntent(LibraryIntent.OpenAccount) }) {
+        MonIcon(
+          id = Icon.Core.Settings,
+          primaryColor = MonTheme.colors.textPrimary,
+          size = IconSize.Medium,
+          contentDescription = stringResource(Res.string.library_account),
+        )
+      }
+    },
     floatingActionButtonPosition = FabPosition.END,
     floatingActionButton = {
       FloatingActionButton(

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_title">Review</string>
+    <string name="review_back">Back</string>
+    <plurals name="review_due_count">
+        <item quantity="one">%1$d word to review</item>
+        <item quantity="other">%1$d words to review</item>
+    </plurals>
+    <string name="review_show_answer">Show answer</string>
+    <string name="review_again">Again</string>
+    <string name="review_hard">Hard</string>
+    <string name="review_good">Good</string>
+    <string name="review_easy">Easy</string>
+    <string name="review_done_title">All caught up</string>
+    <plurals name="review_done_body">
+        <item quantity="one">You reviewed %1$d word. Words come back when it is time to recall them again.</item>
+        <item quantity="other">You reviewed %1$d words. Words come back when it is time to recall them again.</item>
+    </plurals>
+    <string name="review_nothing_due">No words are due. Words come back when it is time to recall them again.</string>
+    <string name="review_empty_title">Nothing to review yet</string>
+    <string name="review_empty_body">Save words while reading; they show up here to review.</string>
+    <string name="review_error_load_failed">Your words could not be loaded.</string>
+    <string name="review_error_save_failed">The review could not be saved. Try again.</string>
+</resources>

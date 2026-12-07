@@ -14,6 +14,29 @@ import kotlinx.coroutines.flow.StateFlow
 class LocalDataOfAnotherAccountException(val unsentChanges: Int) :
   Exception("$unsentChanges changes of another account are not synced yet")
 
+/** What the account screen needs; [AccountSync] is the implementation, a fake serves tests. */
+interface AccountActions {
+  val account: StateFlow<AccountState>
+
+  fun observeSyncState(): Flow<SyncState>
+
+  /**
+   * Signs in with a Google ID token. Throws [com.akrippner.mon.core.account.AccountException], or
+   * [LocalDataOfAnotherAccountException]: ask the user, then call again with
+   * `discardOtherAccountData = true`.
+   */
+  suspend fun signInWithGoogle(idToken: String, discardOtherAccountData: Boolean = false)
+
+  /** The same for a named dev account, which only a local development server takes (ADR 9). */
+  suspend fun signInForDevelopment(name: String, discardOtherAccountData: Boolean = false)
+
+  suspend fun syncNow(): SyncOutcome
+
+  suspend fun signOut()
+
+  suspend fun deleteAccount()
+}
+
 /**
  * What the account screen does: signing in and out together with what that means for the local
  * data. Signing in binds the local data to the account and syncs. Data of another account is
@@ -25,21 +48,16 @@ class AccountSync(
   private val store: LocalSyncStore,
   private val engine: SyncEngine,
   private val scheduler: SyncScheduler,
-) {
-  val account: StateFlow<AccountState>
+) : AccountActions {
+  override val account: StateFlow<AccountState>
     get() = accounts.state
 
-  fun observeSyncState(): Flow<SyncState> = store.observeState()
+  override fun observeSyncState(): Flow<SyncState> = store.observeState()
 
-  /**
-   * Signs in with a Google ID token. Throws [com.akrippner.mon.core.account.AccountException], or
-   * [LocalDataOfAnotherAccountException] (see [signIn]).
-   */
-  suspend fun signInWithGoogle(idToken: String, discardOtherAccountData: Boolean = false) =
+  override suspend fun signInWithGoogle(idToken: String, discardOtherAccountData: Boolean) =
     signIn(discardOtherAccountData) { accounts.signInWithGoogle(idToken) }
 
-  /** The same for a named dev account, which only a local development server takes (ADR 9). */
-  suspend fun signInForDevelopment(name: String, discardOtherAccountData: Boolean = false) =
+  override suspend fun signInForDevelopment(name: String, discardOtherAccountData: Boolean) =
     signIn(discardOtherAccountData) { accounts.signInForDevelopment(name) }
 
   /**
@@ -60,20 +78,20 @@ class AccountSync(
     scheduler.requestSync()
   }
 
-  suspend fun syncNow(): SyncOutcome = engine.sync()
+  override suspend fun syncNow(): SyncOutcome = engine.sync()
 
   /**
    * Tries to push what is left, then signs out and deletes the synced data from this device.
    * Changes the server has not got by then are lost; the screen warns about them first.
    */
-  suspend fun signOut() {
+  override suspend fun signOut() {
     engine.sync()
     accounts.signOut()
     store.clearAccountData()
   }
 
   /** Deletes the account on the server, then the data on this device. */
-  suspend fun deleteAccount() {
+  override suspend fun deleteAccount() {
     accounts.deleteAccount()
     store.clearAccountData()
   }

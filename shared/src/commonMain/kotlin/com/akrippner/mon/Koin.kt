@@ -13,10 +13,12 @@ import com.akrippner.mon.core.sync.SyncScheduler
 import com.akrippner.mon.core.sync.di.ReadingsArrived
 import com.akrippner.mon.core.sync.di.syncModule
 import com.akrippner.mon.core.tokenizer.di.tokenizerModule
+import com.akrippner.mon.feature.account.di.accountFeatureModule
 import com.akrippner.mon.feature.addreading.di.addReadingModule
 import com.akrippner.mon.feature.dictionaries.di.dictionariesModule
 import com.akrippner.mon.feature.library.di.libraryModule
 import com.akrippner.mon.feature.reader.di.readerModule
+import com.akrippner.mon.feature.review.di.reviewModule
 import com.akrippner.mon.feature.vocabulary.di.vocabularyModule
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -46,6 +48,8 @@ fun initKoin(appDeclaration: KoinApplication.() -> Unit = {}) {
           networkModule,
           accountModule,
           syncModule,
+          accountFeatureModule,
+          reviewModule,
           // Readings pulled by sync arrive without tokens (ADR 10).
           module {
             single<() -> Unit>(ReadingsArrived) { { get<PendingTokenization>().request() } }

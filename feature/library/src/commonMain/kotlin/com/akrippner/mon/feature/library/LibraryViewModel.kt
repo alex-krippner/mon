@@ -29,6 +29,7 @@ class LibraryViewModel(private val repository: ReadingRepository) :
         recordOpened(intent.readingId)
       }
       LibraryIntent.AddReading -> sendEffect(LibraryEffect.OpenAddReading)
+      LibraryIntent.OpenAccount -> sendEffect(LibraryEffect.OpenAccount)
     }
   }
 
