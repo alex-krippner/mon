@@ -35,3 +35,33 @@ class Settings(BaseSettings):
         "the machine instead of keeping one that never gets ready",
     )
     log_level: str = "INFO"
+
+    # Accounts and sync (ADR 6, 9). Without a database URL their routes answer 503 not-configured.
+    database_url: str | None = Field(
+        default=None,
+        description="SQLAlchemy URL of Postgres, e.g. postgresql+psycopg://mon:<password>@db/mon",
+    )
+    database_pool_size: int = Field(default=5, description="Connections per instance")
+    max_sync_body_bytes: int = Field(
+        default=16 * 1024 * 1024,
+        description="Body cap of POST /v1/sync, which carries readings of up to 2 MB of text",
+    )
+    jwt_secret: str | None = Field(
+        default=None, description="Signs the access tokens (HS256); at least 32 bytes"
+    )
+    jwt_previous_secrets: list[str] = Field(
+        default=[],
+        description="Older secrets still accepted for access tokens during a rotation (JSON list)",
+    )
+    google_client_ids: list[str] = Field(
+        default=[],
+        description="OAuth client ids whose Google ID tokens are accepted (JSON list): the web "
+        "client id that Android uses as server client id, and the desktop client id",
+    )
+    access_token_minutes: int = 15
+    refresh_token_days: int = 60
+    dev_sign_in: bool = Field(
+        default=False,
+        description="Enables POST /v1/auth/dev, which signs in a named account without Google. "
+        "For local development only: never set it on a deployed server",
+    )

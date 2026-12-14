@@ -52,11 +52,17 @@ abstract class IconCatalog {
   open fun coreRefresh(primaryColor: Color = Color(0xFF000000)): ImageVector =
     Icons.Core.Refresh(primaryColor)
 
+  open fun coreSchedule(primaryColor: Color = Color(0xFF000000)): ImageVector =
+    Icons.Core.Schedule(primaryColor)
+
   open fun coreSearch(primaryColor: Color = Color(0xFF000000)): ImageVector =
     Icons.Core.Search(primaryColor)
 
   open fun coreSettings(primaryColor: Color = Color(0xFF000000)): ImageVector =
     Icons.Core.Settings(primaryColor)
+
+  open fun coreUndo(primaryColor: Color = Color(0xFF000000)): ImageVector =
+    Icons.Core.Undo(primaryColor)
 
   open fun coreUpload(primaryColor: Color = Color(0xFF000000)): ImageVector =
     Icons.Core.Upload(primaryColor)
@@ -84,8 +90,10 @@ abstract class IconCatalog {
       Icon.Core.Library -> coreLibrary(primaryColor)
       Icon.Core.Plus -> corePlus(primaryColor)
       Icon.Core.Refresh -> coreRefresh(primaryColor)
+      Icon.Core.Schedule -> coreSchedule(primaryColor)
       Icon.Core.Search -> coreSearch(primaryColor)
       Icon.Core.Settings -> coreSettings(primaryColor)
+      Icon.Core.Undo -> coreUndo(primaryColor)
       Icon.Core.Upload -> coreUpload(primaryColor)
       Icon.Core.Vocabulary -> coreVocabulary(primaryColor)
       else -> error("Unknown icon: ${id.category}:${id.name}")

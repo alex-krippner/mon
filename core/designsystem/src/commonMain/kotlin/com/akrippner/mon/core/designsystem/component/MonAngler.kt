@@ -6,7 +6,10 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
@@ -18,7 +21,9 @@ import androidx.compose.ui.graphics.vector.PathData
 import androidx.compose.ui.graphics.vector.VectorPainter
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.akrippner.mon.core.designsystem.theme.MonTheme
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -57,6 +62,23 @@ private const val TIP_Y = 2f
 private const val BODY_STROKE = 7f
 
 private val monLogoNodes by lazy { addPathNodes(MON_LOGO_PATH) }
+
+/**
+ * Mon fishing, held still: the picture of a screen's empty or finished state. It is decoration, so
+ * screen readers skip it. The height follows from [width].
+ */
+@Composable
+fun MonAnglerArt(
+  modifier: Modifier = Modifier,
+  width: Dp = 112.dp,
+  color: Color = MonTheme.colors.textPrimary,
+) {
+  Image(
+    painter = rememberMonAnglerPainter(reeling = false, color = color),
+    contentDescription = null,
+    modifier = modifier.size(width, width * (ANGLER_HEIGHT / ANGLER_WIDTH)),
+  )
+}
 
 /**
  * Paints Mon holding a rod, sized [ANGLER_WIDTH] × [ANGLER_HEIGHT] dp. While [reeling] the rod bobs

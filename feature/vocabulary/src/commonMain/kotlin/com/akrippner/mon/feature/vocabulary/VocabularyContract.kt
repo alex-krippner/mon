@@ -24,6 +24,8 @@ data class VocabularyState(
   val sections: List<VocabularySection> = emptyList(),
   /** How many words there are, before the search and the filter. */
   val totalWords: Int = 0,
+  /** Saved words due for review now; only on the tab. */
+  val reviewDueCount: Int = 0,
   /** The word whose sheet is open, with the note as typed. */
   val openWord: OpenWord? = null,
 ) {
@@ -60,6 +62,9 @@ enum class VocabularyError {
 sealed interface VocabularyIntent {
   data object Back : VocabularyIntent
 
+  /** Review the due words. */
+  data object Review : VocabularyIntent
+
   data class QueryChanged(val query: String) : VocabularyIntent
 
   data class LevelToggled(val level: JlptLevel) : VocabularyIntent
@@ -86,6 +91,8 @@ sealed interface VocabularyIntent {
 
 sealed interface VocabularyEffect {
   data object Close : VocabularyEffect
+
+  data object OpenReview : VocabularyEffect
 
   data class OpenReadingVocabulary(val readingId: String) : VocabularyEffect
 

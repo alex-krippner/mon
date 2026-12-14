@@ -4,12 +4,16 @@ version = "0.1.0"
 description = "Mon's text analysis server: tokenizing and dictionary lookups for all clients"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "alembic>=1.14",
     # German model, pinned by URL: spaCy models are not on PyPI.
     "de-core-news-sm",
     "fastapi>=0.165.0",
     "prometheus-client>=0.26.0",
+    "psycopg[binary]>=3.2",
     "pydantic-settings>=2.16.3",
+    "pyjwt[crypto]>=2.10",
     "spacy>=3.8,<3.9",
+    "sqlalchemy>=2.0.36",
     # The dictionary file comes from mon-data (data.lock.json), not from sudachidict-core.
     # SudachiPy 0.7 reads only the newer "V1" dictionaries (SudachiDict 20261015+) and rejects
     # 20260428 ("Invalid description: V0 version"); the app's Sudachi 0.7.5 reads only the older
@@ -28,6 +32,7 @@ dev = [
     "import-linter>=2.17",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
+    "testcontainers[postgres]>=4.9",
 ]
 
 [tool.ruff]
@@ -43,6 +48,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 testpaths = ["tests"]
 markers = [
     "data: needs the packs in server/data (run scripts/fetch_packs.py first)",
+    "postgres: needs Postgres: Docker for Testcontainers, or MON_TEST_DATABASE_URL",
 ]
 
 [tool.uv.sources]

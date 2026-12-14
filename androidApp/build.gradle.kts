@@ -32,6 +32,14 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "1.0"
+        // The OAuth client id of the server (a "Web application" client) for Sign in with
+        // Google. Configuration, never committed: pass -Pmon.googleServerClientId=... or put it in
+        // ~/.gradle/gradle.properties. Without it the app offers no Google sign-in.
+        resValue(
+            "string",
+            "mon_google_server_client_id",
+            providers.gradleProperty("mon.googleServerClientId").getOrElse(""),
+        )
     }
     buildFeatures {
         buildConfig = true
@@ -54,10 +62,15 @@ android {
                 "mon.apiUrl must be a plain http(s) URL such as http://10.0.2.2:8080, without quotes"
             }
             buildConfigField("String", "MON_API_URL", "\"$apiUrl\"")
+            // The sign-in without Google, for a local server started with MON_DEV_SIGN_IN=true
+            // (ADR 9): pass -Pmon.devSignIn=true. A release build never has it.
+            val devSignIn = providers.gradleProperty("mon.devSignIn").getOrElse("false") == "true"
+            buildConfigField("boolean", "MON_DEV_SIGN_IN", "$devSignIn")
         }
         getByName("release") {
             isMinifyEnabled = false
             buildConfigField("String", "MON_API_URL", "\"\"")
+            buildConfigField("boolean", "MON_DEV_SIGN_IN", "false")
         }
     }
     compileOptions {

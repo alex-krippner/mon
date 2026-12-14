@@ -5,6 +5,7 @@ import co.touchlab.kermit.Logger
 import com.akrippner.mon.core.arch.mvi.BaseViewModel
 import com.akrippner.mon.core.data.ReadingRepository
 import com.akrippner.mon.core.data.VocabularyRepository
+import com.akrippner.mon.core.domain.review.ObserveReviewQueueUseCase
 import com.akrippner.mon.core.domain.usecase.RemoveSavedWordUseCase
 import com.akrippner.mon.core.domain.usecase.RestoreSavedWordUseCase
 import com.akrippner.mon.core.domain.usecase.SetSavedWordNoteUseCase
@@ -13,7 +14,9 @@ import com.akrippner.mon.core.model.data.SavedWord
 import com.akrippner.mon.core.model.data.VocabularyGroup
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
@@ -33,6 +36,7 @@ class VocabularyViewModel(
   private val removeWord: RemoveSavedWordUseCase,
   private val restoreWord: RestoreSavedWordUseCase,
   private val setNote: SetSavedWordNoteUseCase,
+  reviewQueue: ObserveReviewQueueUseCase,
 ) :
   BaseViewModel<VocabularyState, VocabularyIntent, VocabularyEffect>(
     initialState = VocabularyState(forOneReading = readingId != null)
@@ -56,6 +60,16 @@ class VocabularyViewModel(
       }
       .launchIn(viewModelScope)
 
+    if (readingId == null) {
+      // The Review button on the tab shows how many words are due.
+      reviewQueue()
+        .map { it.due.size }
+        .distinctUntilChanged()
+        .onEach { count -> updateState { copy(reviewDueCount = count) } }
+        .catch { e -> log.w(e) { "Could not count the words due for review" } }
+        .launchIn(viewModelScope)
+    }
+
     if (readingId != null) {
       readings
         .observeReadingSummaries()
@@ -71,6 +85,7 @@ class VocabularyViewModel(
   override fun onIntent(intent: VocabularyIntent) {
     when (intent) {
       VocabularyIntent.Back -> sendEffect(VocabularyEffect.Close)
+      VocabularyIntent.Review -> sendEffect(VocabularyEffect.OpenReview)
       is VocabularyIntent.QueryChanged -> {
         updateState { copy(query = intent.query) }
         refresh()

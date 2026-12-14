@@ -55,6 +55,24 @@ fun Icons.Core.Refresh(primaryColor: Color = Color(0xFF000000)): ImageVector =
       "L13 11h7V4l-2.35 2.35z",
   )
 
+/** `undo`: forgotten, start the word again (the Again rating). */
+fun Icons.Core.Undo(primaryColor: Color = Color(0xFF000000)): ImageVector =
+  symbol(
+    "Core.Undo",
+    primaryColor,
+    "M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 " +
+      "6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z",
+  )
+
+/** `schedule`: when something happens next. */
+fun Icons.Core.Schedule(primaryColor: Color = Color(0xFF000000)): ImageVector =
+  symbol(
+    "Core.Schedule",
+    primaryColor,
+    "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20" +
+      "c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z",
+  )
+
 private fun symbol(name: String, color: Color, pathData: String): ImageVector =
   ImageVector.Builder(
       name = name,

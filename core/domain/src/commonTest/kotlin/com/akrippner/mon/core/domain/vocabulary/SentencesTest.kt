@@ -1,5 +1,6 @@
 package com.akrippner.mon.core.domain.vocabulary
 
+import com.akrippner.mon.core.model.data.MAX_SENTENCE_LENGTH
 import com.akrippner.mon.core.model.data.MonToken
 import com.akrippner.mon.core.model.data.SentenceRef
 import kotlin.test.Test
@@ -17,6 +18,25 @@ class SentencesTest {
     val sentence = sentenceAround(twoSentences, index = 2)
 
     assertEquals(SentenceRef("先生と呼んだ。", wordStart = 3, wordEnd = 5, textOffset = 0), sentence)
+  }
+
+  @Test
+  fun aSentenceWithNoEndMark_isCutAroundTheWord_andTheOffsetsStillPointAtIt() {
+    // 30,000 characters in one line, the word in the middle.
+    val surfaces = List(3_000) { "あいうえおかきくけこ" }
+    val all = tokens(*surfaces.toTypedArray())
+    val text = all.joinToString("") { it.surface }
+    val index = 1_500
+
+    val sentence = sentenceAround(all, index)!!
+
+    assertEquals(MAX_SENTENCE_LENGTH, sentence.text.length)
+    assertEquals(
+      sentence.text.substring(sentence.wordStart, sentence.wordEnd),
+      text.substring(sentence.wordOffset, sentence.wordOffset + 10),
+    )
+    assertEquals(all[index].surface, sentence.text.substring(sentence.wordStart, sentence.wordEnd))
+    assertEquals(text.substring(sentence.textOffset).take(sentence.text.length), sentence.text)
   }
 
   @Test

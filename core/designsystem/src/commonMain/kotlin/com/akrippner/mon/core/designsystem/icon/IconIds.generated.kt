@@ -29,8 +29,10 @@ object Icon {
     val Library: IconId = IconIdImpl("Core", "Library")
     val Plus: IconId = IconIdImpl("Core", "Plus")
     val Refresh: IconId = IconIdImpl("Core", "Refresh")
+    val Schedule: IconId = IconIdImpl("Core", "Schedule")
     val Search: IconId = IconIdImpl("Core", "Search")
     val Settings: IconId = IconIdImpl("Core", "Settings")
+    val Undo: IconId = IconIdImpl("Core", "Undo")
     val Upload: IconId = IconIdImpl("Core", "Upload")
     val Vocabulary: IconId = IconIdImpl("Core", "Vocabulary")
   }

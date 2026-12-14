@@ -12,6 +12,9 @@ class MonApplication : Application() {
     if (BuildConfig.MON_API_URL.isNotEmpty()) {
       System.setProperty("mon.apiUrl", BuildConfig.MON_API_URL)
     }
+    if (BuildConfig.MON_DEV_SIGN_IN) {
+      System.setProperty("mon.devSignIn", "true")
+    }
     initKoin { androidContext(this@MonApplication) }
   }
 }

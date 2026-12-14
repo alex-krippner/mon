@@ -15,6 +15,7 @@ val vocabularyModule = module {
       removeWord = get(),
       restoreWord = get(),
       setNote = get(),
+      reviewQueue = get(),
     )
   }
 }

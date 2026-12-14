@@ -1,5 +1,6 @@
 package com.akrippner.mon.core.domain.vocabulary
 
+import com.akrippner.mon.core.model.data.MAX_SENTENCE_LENGTH
 import com.akrippner.mon.core.model.data.MonToken
 import com.akrippner.mon.core.model.data.SentenceRef
 
@@ -64,6 +65,20 @@ fun sentenceAround(tokens: List<MonToken>, index: Int): SentenceRef? {
     k++
   }
   while (last > index && tokens[last].surface.isBlank()) last--
+
+  // A sentence with no end mark can fill a whole line. Keep the word and what is nearest to it.
+  var length = tokens.subList(first, last + 1).sumOf { it.surface.length }
+  while (length > MAX_SENTENCE_LENGTH && (first < index || last > index)) {
+    val before = tokens.subList(first, index).sumOf { it.surface.length }
+    val after = tokens.subList(index + 1, last + 1).sumOf { it.surface.length }
+    if (before >= after && first < index) {
+      length -= tokens[first].surface.length
+      first++
+    } else {
+      length -= tokens[last].surface.length
+      last--
+    }
+  }
 
   val textOffset = tokens.take(first).sumOf { it.surface.length }
   val text = tokens.subList(first, last + 1).joinToString("") { it.surface }

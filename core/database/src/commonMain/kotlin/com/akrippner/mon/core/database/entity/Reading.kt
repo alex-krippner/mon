@@ -18,9 +18,15 @@ import androidx.room.PrimaryKey
  * @property sourceLanguage BCP-47 language tag of [text], e.g. "ja".
  * @property translationLanguage BCP-47 language tag of [translation], e.g. "en".
  * @property createdAt Creation time in milliseconds since epoch.
- * @property updatedAt Last modification time in milliseconds since epoch.
+ * @property updatedAt Time of the last change the user made (synced), in milliseconds since epoch.
+ *   Getting tokens is not a change: tokens stay on the device.
  * @property tokenizedWith Id of the tokenizer that produced the reading's tokens, e.g.
  *   `sudachi-core@20250825`. Null means the reading is still waiting for its tokens.
+ * @property deletedAt Set when the reading was deleted: the row stays as a tombstone, without its
+ *   text, until sync has told the other devices (ADR 10). Queries leave tombstones out.
+ * @property syncVersion The server's version of the reading that this device last saw; null if it
+ *   was never synced.
+ * @property dirty True while the reading has a change the server has not got yet.
  */
 @Entity(
   tableName = "reading",
@@ -46,4 +52,7 @@ data class ReadingEntity(
   val createdAt: Long,
   val updatedAt: Long,
   val tokenizedWith: String?,
+  val deletedAt: Long? = null,
+  val syncVersion: Long? = null,
+  val dirty: Boolean = true,
 )

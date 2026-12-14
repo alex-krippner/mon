@@ -25,3 +25,9 @@ import kotlinx.serialization.Serializable
  * sentence and outlines the word.
  */
 @Serializable data class Reader(val readingId: String, val focusWordId: String? = null) : MonNavKey
+
+/** Signing in, the sync status, signing out. Opened from the Library's top bar. */
+@Serializable data object Account : MonNavKey
+
+/** Reviewing the due saved words. Opened from the Vocabulary tab. */
+@Serializable data object Review : MonNavKey

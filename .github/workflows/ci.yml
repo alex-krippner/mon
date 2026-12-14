@@ -54,8 +54,8 @@ jobs:
           path: '**/build/reports/'
           if-no-files-found: ignore
 
-  # The Python server (server/): lint, architecture rules, tests against the real packs, the
-  # published contract, and the image's startup time. Deploying stays manual in M1 (ADR 7).
+  # The Python server (server/): lint, architecture rules, tests against the real packs and a real
+  # Postgres, the published contract, and the image's startup time. Deploying stays manual in M1 (ADR 7).
   server:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -88,8 +88,12 @@ jobs:
       - name: Architecture rules
         run: uv run lint-imports
 
+      # Includes the Postgres tests (tests/postgres/): Testcontainers starts postgres:17-alpine on
+      # the runner's Docker. MON_REQUIRE_POSTGRES makes a missing Postgres a failure, not a skip.
       - name: Tests
-        run: uv run pytest -q
+        env:
+          MON_REQUIRE_POSTGRES: "1"
+        run: uv run pytest -q -rs
 
       # The committed contract must match the code: a DTO change is a contract change.
       - name: Contract drift

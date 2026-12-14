@@ -77,3 +77,10 @@ data class VocabularyGroup(val readingId: String, val title: String, val words: 
 
 /** The most characters a note can have. */
 const val MAX_NOTE_LENGTH = 500
+
+/**
+ * The most characters of a sentence kept with a saved word. A sentence with no end mark in a very
+ * long line would otherwise be refused by the server, whose limit is the same, and with it every
+ * sync.
+ */
+const val MAX_SENTENCE_LENGTH = 10_000

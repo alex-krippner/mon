@@ -131,18 +131,22 @@ class MonDatabaseTest {
   }
 
   @Test
-  fun deleteReading_cascadesToTokensAndUsage() = runTest {
+  fun deleteReading_leavesATombstoneWithoutTextOrTokens() = runTest {
     val user = createUser()
     val dao = db.getReadingDao()
-    val usageDao = db.getReadingUsageDao()
     dao.insertReadingWithTokens(reading("r1"), listOf(token("r1", 0)))
-    usageDao.insertUsage(ReadingUsageEntity("u1", user.id, "r1", usedAt = 10))
 
-    dao.deleteById("r1")
+    dao.deleteById("r1", now = 10)
 
     assertEquals(emptyList(), dao.getTokens("r1"))
-    assertEquals(0, usageDao.getUsageCount("r1").first())
     assertEquals(emptyList(), dao.observeReadingsWithTokens(user.id).first())
+    assertEquals(emptyList(), dao.observeReadingSummaries(user.id).first())
+    assertEquals(emptyList(), dao.getPendingReadings(user.id))
+    val tombstone = db.getSyncDao().reading("r1")!!
+    assertEquals(10L, tombstone.deletedAt)
+    assertEquals(10L, tombstone.updatedAt)
+    assertEquals("", tombstone.text)
+    assertTrue(tombstone.dirty)
   }
 
   @Test
@@ -262,7 +266,7 @@ class MonDatabaseTest {
     val collector = launch { dao.observeReadingWithTokens("r1").collect { emissions.send(it) } }
     assertEquals(1, emissions.receive()?.tokens?.size)
 
-    dao.deleteById("r1")
+    dao.deleteById("r1", now = 10)
 
     assertNull(emissions.receiveMatching { it == null })
     collector.cancel()
@@ -367,46 +371,77 @@ class MonDatabaseTest {
   }
 
   @Test
-  fun deleteReading_cascadesToItsSavedWords() = runTest {
+  fun deleteReading_removesItsSavedWordsToo() = runTest {
     createUser()
     db.getReadingDao().insertReadingWithTokens(reading("r1"), emptyList())
     val dao = db.getSavedWordDao()
     dao.saveIfAbsent(savedWord("w1"))
 
-    db.getReadingDao().deleteById("r1")
+    db.getReadingDao().deleteById("r1", now = 10)
 
     assertNull(dao.getById("w1"))
     assertEquals(0, dao.observeCount("r1").first())
+    assertEquals(10L, db.getSyncDao().savedWord("w1")?.deletedAt)
   }
 
   @Test
-  fun remove_returnsTheWord_andInsertOrReplaceRestoresItWithItsNote() = runTest {
+  fun aWordWhoseReadingIsMissingStaysHidden() = runTest {
+    // Sync can bring a word before its reading (ADR 10).
+    val user = createUser()
+    val dao = db.getSavedWordDao()
+    dao.saveIfAbsent(savedWord("w1", readingId = "later"))
+
+    assertEquals(emptyList(), dao.observeGroupRows(user.id).first())
+    assertEquals(0, dao.observeCount("later").first())
+
+    db.getReadingDao().insertReadingWithTokens(reading("later"), emptyList())
+    assertEquals(listOf("w1"), dao.observeGroupRows(user.id).first().map { it.word.id })
+  }
+
+  @Test
+  fun savingAgainARemovedWord_bringsItBackWithTheNewData() = runTest {
+    createUser()
+    db.getReadingDao().insertReadingWithTokens(reading("r1"), emptyList())
+    val dao = db.getSavedWordDao()
+    dao.saveIfAbsent(savedWord("w1", note = "old"))
+    dao.remove("w1", now = 5)
+
+    val again = dao.saveIfAbsent(savedWord("w1", savedAt = 9))
+
+    assertEquals(null, again.note)
+    assertEquals(9L, dao.getById("w1")?.savedAt)
+    assertNull(db.getSyncDao().savedWord("w1")?.deletedAt)
+  }
+
+  @Test
+  fun remove_returnsTheWord_andRestoreBringsItBackWithItsNote() = runTest {
     createUser()
     db.getReadingDao().insertReadingWithTokens(reading("r1"), emptyList())
     val dao = db.getSavedWordDao()
     dao.saveIfAbsent(savedWord("w1"))
-    dao.setNote("w1", "memory themes")
+    dao.setNote("w1", "memory themes", now = 2)
 
-    val removed = dao.remove("w1")
+    val removed = dao.remove("w1", now = 3)
 
     assertEquals("memory themes", removed?.note)
     assertNull(dao.getById("w1"))
-    assertNull(dao.remove("w1"))
+    assertNull(dao.remove("w1", now = 4))
 
-    dao.insertOrReplace(removed!!)
+    dao.restore(removed!!, now = 5)
     assertEquals("memory themes", dao.getById("w1")?.note)
+    assertEquals(5L, dao.getById("w1")?.updatedAt)
   }
 
   @Test
-  fun insertOrReplace_replacesAWordSavedAgainInTheMeantime() = runTest {
+  fun restore_replacesAWordSavedAgainInTheMeantime() = runTest {
     createUser()
     db.getReadingDao().insertReadingWithTokens(reading("r1"), emptyList())
     val dao = db.getSavedWordDao()
     val removed = dao.saveIfAbsent(savedWord("old", note = "kept"))
-    dao.remove("old")
+    dao.remove("old", now = 1)
     dao.saveIfAbsent(savedWord("new"))
 
-    dao.insertOrReplace(removed)
+    dao.restore(removed, now = 2)
 
     assertEquals(listOf("old"), dao.observeForReading("r1").first().map { it.id })
   }
@@ -421,7 +456,7 @@ class MonDatabaseTest {
     dao.saveIfAbsent(savedWord("w1"))
     assertEquals("w1", dao.observeByForm("r1", "先生").first()?.id)
 
-    dao.remove("w1")
+    dao.remove("w1", now = 1)
     assertNull(dao.observeByForm("r1", "先生").first())
   }
 
