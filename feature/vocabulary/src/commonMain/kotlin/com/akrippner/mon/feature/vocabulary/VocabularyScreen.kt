@@ -1,16 +1,24 @@
 package com.akrippner.mon.feature.vocabulary
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -18,11 +26,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.akrippner.mon.core.designsystem.component.Button
-import com.akrippner.mon.core.designsystem.component.ButtonSize
+import androidx.compose.ui.unit.sp
 import com.akrippner.mon.core.designsystem.component.JlptFilterRow
 import com.akrippner.mon.core.designsystem.component.MonSearchBar
 import com.akrippner.mon.core.designsystem.component.MonSnackbarHost
@@ -32,6 +45,7 @@ import com.akrippner.mon.core.designsystem.component.showUndo
 import com.akrippner.mon.core.designsystem.icon.Icon
 import com.akrippner.mon.core.designsystem.icon.IconSize
 import com.akrippner.mon.core.designsystem.icon.MonIcon
+import com.akrippner.mon.core.designsystem.stateLayer
 import com.akrippner.mon.core.designsystem.theme.MonTheme
 import com.akrippner.mon.core.model.data.JlptLevel
 import com.akrippner.mon.core.ui.vocabulary.VocabWordCard
@@ -46,6 +60,7 @@ import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_more_
 import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_no_matches
 import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_note_marker
 import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_review
+import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_review_due
 import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_search_placeholder
 import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_see_all
 import com.akrippner.mon.feature.vocabulary.generated.resources.vocabulary_snackbar_removed
@@ -105,11 +120,10 @@ fun VocabularyScreen(
     onNavigationClick = { onIntent(VocabularyIntent.Back) },
     topBarActions = {
       // Review covers every saved word, so it is on the tab only.
-      if (!state.forOneReading && state.totalWords > 0) {
-        Button(
-          label = stringResource(Res.string.vocabulary_review),
+      if (!state.forOneReading) {
+        ReviewButton(
+          dueCount = state.reviewDueCount,
           onClick = { onIntent(VocabularyIntent.Review) },
-          size = ButtonSize.Small,
         )
       }
     },
@@ -251,5 +265,77 @@ private fun BoxScope.CenteredMessage(text: String, title: String? = null) {
       color = MonTheme.colors.textPrimary,
       textAlign = TextAlign.Center,
     )
+  }
+}
+
+/**
+ * The way into Review: a filled pill with the number of words due, or an outline pill without a
+ * count when none is due. It stays when nothing is due, so it still leads to Review's end states.
+ */
+@Composable
+private fun ReviewButton(dueCount: Int, onClick: () -> Unit) {
+  val colors = MonTheme.colors
+  val label = stringResource(Res.string.vocabulary_review)
+  val description =
+    if (dueCount > 0) pluralStringResource(Res.plurals.vocabulary_review_due, dueCount, dueCount)
+    else label
+  val shape = RoundedCornerShape(16.dp)
+  val interactionSource = remember { MutableInteractionSource() }
+  Box(
+    modifier =
+      Modifier.heightIn(min = 44.dp)
+        .clickable(
+          interactionSource = interactionSource,
+          indication = null,
+          role = Role.Button,
+          onClick = onClick,
+        )
+        .clearAndSetSemantics {
+          contentDescription = description
+          role = Role.Button
+          onClick {
+            onClick()
+            true
+          }
+        }
+        .padding(horizontal = 4.dp),
+    contentAlignment = Alignment.Center,
+  ) {
+    Row(
+      modifier =
+        Modifier.height(32.dp)
+          .stateLayer(interactionSource, shape)
+          .clip(shape)
+          .then(
+            if (dueCount > 0) Modifier.background(colors.secondary)
+            else Modifier.border(1.dp, colors.textPrimary, shape)
+          )
+          .padding(start = 14.dp, end = if (dueCount > 0) 6.dp else 14.dp),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+        text = label,
+        style = MonTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+        color = if (dueCount > 0) colors.surfaceRaised else colors.textPrimary,
+      )
+      if (dueCount > 0) {
+        Box(
+          Modifier.height(20.dp)
+            .widthIn(min = 22.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(colors.surfaceRaised)
+            .padding(horizontal = 6.dp),
+          contentAlignment = Alignment.Center,
+        ) {
+          Text(
+            text = if (dueCount > 99) "99+" else dueCount.toString(),
+            style =
+              MonTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
+            color = colors.secondary,
+          )
+        }
+      }
+    }
   }
 }

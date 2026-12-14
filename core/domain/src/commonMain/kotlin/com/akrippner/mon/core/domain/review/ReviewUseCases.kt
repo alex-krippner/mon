@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.map
 data class ReviewCard(val word: SavedWord, val state: CardState?) {
   val due: Long?
     get() = state?.due
+
+  /** When the word would be due again if it were rated [rating] at [at]. */
+  fun dueAfter(rating: ReviewRating, at: Long): Long = Fsrs.next(state, rating, at).due
 }
 
 /** What there is to review. */

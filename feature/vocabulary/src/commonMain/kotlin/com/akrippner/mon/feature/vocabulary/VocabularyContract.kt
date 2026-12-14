@@ -24,6 +24,8 @@ data class VocabularyState(
   val sections: List<VocabularySection> = emptyList(),
   /** How many words there are, before the search and the filter. */
   val totalWords: Int = 0,
+  /** Saved words due for review now; only on the tab. */
+  val reviewDueCount: Int = 0,
   /** The word whose sheet is open, with the note as typed. */
   val openWord: OpenWord? = null,
 ) {

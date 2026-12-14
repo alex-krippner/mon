@@ -1,6 +1,7 @@
 package com.akrippner.mon.feature.vocabulary
 
 import com.akrippner.mon.core.data.ReadingRepository
+import com.akrippner.mon.core.data.ReviewRepository
 import com.akrippner.mon.core.data.VocabularyRepository
 import com.akrippner.mon.core.model.data.JlptLevel
 import com.akrippner.mon.core.model.data.Language
@@ -8,6 +9,8 @@ import com.akrippner.mon.core.model.data.NewSavedWord
 import com.akrippner.mon.core.model.data.PendingReading
 import com.akrippner.mon.core.model.data.Reading
 import com.akrippner.mon.core.model.data.ReadingSummary
+import com.akrippner.mon.core.model.data.ReviewItem
+import com.akrippner.mon.core.model.data.ReviewRating
 import com.akrippner.mon.core.model.data.SavedWord
 import com.akrippner.mon.core.model.data.SentenceRef
 import com.akrippner.mon.core.model.data.TokenAnalysis
@@ -118,4 +121,18 @@ class FakeReadingRepository : ReadingRepository {
   override suspend fun recordReadingOpened(readingId: String) {
     opened += readingId
   }
+}
+
+/** Saved words for review, each with its logs; empty until a test sets [items]. */
+class FakeReviewRepository : ReviewRepository {
+  val items = MutableStateFlow<List<ReviewItem>>(emptyList())
+
+  override fun observeItems(): Flow<List<ReviewItem>> = items
+
+  override suspend fun addReview(
+    wordId: String,
+    rating: ReviewRating,
+    reviewedAt: Long,
+    durationMs: Long?,
+  ) = error("Not used here")
 }

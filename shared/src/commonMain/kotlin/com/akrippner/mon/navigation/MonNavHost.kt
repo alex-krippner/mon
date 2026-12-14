@@ -282,6 +282,8 @@ private fun monEntryProvider(
         viewModel.effects.collect { effect ->
           when (effect) {
             ReviewEffect.Close -> navigator.close(Review)
+            is ReviewEffect.ShowInReading ->
+              navigator.navigateTo(Reader(effect.readingId, effect.wordId))
           }
         }
       }

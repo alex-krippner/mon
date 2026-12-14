@@ -1,11 +1,13 @@
 package com.akrippner.mon.feature.vocabulary
 
+import com.akrippner.mon.core.domain.review.ObserveReviewQueueUseCase
 import com.akrippner.mon.core.domain.usecase.RemoveSavedWordUseCase
 import com.akrippner.mon.core.domain.usecase.RestoreSavedWordUseCase
 import com.akrippner.mon.core.domain.usecase.SetSavedWordNoteUseCase
 import com.akrippner.mon.core.model.data.JlptLevel
 import com.akrippner.mon.core.model.data.Language
 import com.akrippner.mon.core.model.data.ReadingSummary
+import com.akrippner.mon.core.model.data.ReviewItem
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -26,6 +28,7 @@ class VocabularyViewModelTest {
   private val testDispatcher = StandardTestDispatcher()
   private val vocabulary = FakeVocabularyRepository()
   private val readings = FakeReadingRepository()
+  private val reviews = FakeReviewRepository()
 
   @BeforeTest
   fun setUp() {
@@ -45,6 +48,7 @@ class VocabularyViewModelTest {
       removeWord = RemoveSavedWordUseCase(vocabulary),
       restoreWord = RestoreSavedWordUseCase(vocabulary),
       setNote = SetSavedWordNoteUseCase(vocabulary),
+      reviewQueue = ObserveReviewQueueUseCase(reviews),
     )
 
   private fun seed() {
@@ -217,5 +221,16 @@ class VocabularyViewModelTest {
       assertEquals(VocabularyEffect.OpenReadingVocabulary("r2"), viewModel.effects.first())
       viewModel.onIntent(VocabularyIntent.Back)
       assertEquals(VocabularyEffect.Close, viewModel.effects.first())
+    }
+
+  @Test
+  fun theTab_countsTheWordsDueForReview() =
+    runTest(testDispatcher) {
+      reviews.items.value =
+        listOf(ReviewItem(savedWord("a"), emptyList()), ReviewItem(savedWord("b"), emptyList()))
+      val viewModel = viewModel()
+      advanceUntilIdle()
+
+      assertEquals(2, viewModel.state.value.reviewDueCount)
     }
 }

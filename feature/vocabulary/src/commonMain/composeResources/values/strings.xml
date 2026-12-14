@@ -7,6 +7,10 @@
     </plurals>
     <string name="vocabulary_back">Back</string>
     <string name="vocabulary_review">Review</string>
+    <plurals name="vocabulary_review_due">
+        <item quantity="one">Review, %1$d word due</item>
+        <item quantity="other">Review, %1$d words due</item>
+    </plurals>
     <string name="vocabulary_search_placeholder">Search words…</string>
     <string name="vocabulary_filter_all">All</string>
     <plurals name="vocabulary_group_count">
